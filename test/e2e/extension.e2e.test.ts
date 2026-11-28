@@ -392,6 +392,24 @@ describe('Apple Container e2e', function () {
     await api.cli.run(['delete', '--force', id]);
   });
 
+  it('opens the run form, not a container, when Run comes from the Images view', async () => {
+    const image = (await children(api.views.images)).find(
+      n => n.resource.reference === IMAGE,
+    )!;
+    const before = (await api.cli.listContainers()).length;
+    // A tree view passes the clicked node and the selection
+    await vscode.commands.executeCommand('appleContainer.image.run', image, [
+      image,
+    ]);
+    await waitFor('run form', async () =>
+      webviewTabOpen('appleContainer.run', 'Run: ubuntu:latest')
+        ? true
+        : undefined,
+    );
+    assert.strictEqual((await api.cli.listContainers()).length, before);
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+  });
+
   it('runs a custom script in a container with a generated name', async () => {
     const image = (await children(api.views.images)).find(
       n => n.resource.reference === IMAGE,

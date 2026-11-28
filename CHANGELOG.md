@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Editing a container keeps its masked and read-only paths (`--masked-path`, `--read-only-path`), which recreating it used to reset to the defaults
+- Fix **Run...** in the Images view (inline button or context menu) starting a container right away with default settings instead of opening the run form
 
 ## 0.11.0
 

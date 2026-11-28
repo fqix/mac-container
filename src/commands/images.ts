@@ -249,7 +249,13 @@ export function registerImageCommands(ctx: CommandContext): void {
   register(
     ctx,
     'appleContainer.image.run',
-    async (node?: ImageNode, direct?: Partial<Omit<RunForm, 'image'>>) => {
+    async (node?: ImageNode, second?: unknown) => {
+      // From the Images view the second argument is the selection, which must still open the form
+      const direct = optionsArgument<Omit<RunForm, 'image'>>(second, [
+        'name',
+        'command',
+        'settings',
+      ]);
       const image = node?.resource.reference ?? (await pickImage(ctx));
       if (!image) {
         return;
