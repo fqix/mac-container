@@ -302,6 +302,11 @@ textarea {
   gap: 8px;
 }
 
+.usage-actions {
+  display: flex;
+  gap: 6px;
+}
+
 .details {
   display: grid;
   grid-template-columns: max-content 1fr;

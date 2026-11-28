@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 
+import {networkCreateArgs, parseLabels} from '../services/network';
 import type {NetworkNode} from '../views/networks';
 import {
   ask,
@@ -15,27 +16,72 @@ export function registerNetworkCommands(ctx: CommandContext): void {
   const {cli} = ctx;
 
   register(ctx, 'appleContainer.network.create', async () => {
-    const name = await ask({
-      title: vscode.l10n.t('Create Network'),
-      prompt: vscode.l10n.t('Network name'),
-    });
+    const title = vscode.l10n.t('Create Network');
+    const name = await ask({title, prompt: vscode.l10n.t('Network name')});
     if (!name) {
       return;
     }
     const subnet = await ask({
-      title: vscode.l10n.t('Create Network'),
+      title,
       prompt: vscode.l10n.t('IPv4 subnet (optional), e.g. 192.168.100.0/24'),
       allowEmpty: true,
     });
     if (subnet === undefined) {
       return;
     }
-    await cli.run([
-      'network',
-      'create',
-      ...(subnet ? ['--subnet', subnet] : []),
-      name,
-    ]);
+    const subnetV6 = await ask({
+      title,
+      prompt: vscode.l10n.t('IPv6 subnet (optional), e.g. fd00:100::/64'),
+      allowEmpty: true,
+    });
+    if (subnetV6 === undefined) {
+      return;
+    }
+    const mode = await vscode.window.showQuickPick(
+      [
+        {
+          label: vscode.l10n.t('NAT'),
+          description: vscode.l10n.t('default'),
+          detail: vscode.l10n.t(
+            'Containers on the network reach the internet through this Mac',
+          ),
+          internal: false,
+        },
+        {
+          label: vscode.l10n.t('Host-only'),
+          description: '--internal',
+          detail: vscode.l10n.t(
+            'Only this Mac and the containers on the network can reach each other, no internet',
+          ),
+          internal: true,
+        },
+      ],
+      {title, placeHolder: vscode.l10n.t('Network mode'), ignoreFocusOut: true},
+    );
+    if (!mode) {
+      return;
+    }
+    const labelText = await ask({
+      title,
+      prompt: vscode.l10n.t('Labels (optional), e.g. team=web env=dev'),
+      allowEmpty: true,
+      validateInput: v =>
+        parseLabels(v)
+          ? undefined
+          : vscode.l10n.t('Use KEY=VALUE pairs separated by spaces or commas'),
+    });
+    if (labelText === undefined) {
+      return;
+    }
+    await cli.run(
+      networkCreateArgs({
+        name,
+        subnet,
+        subnetV6,
+        internal: mode.internal,
+        labels: parseLabels(labelText),
+      }),
+    );
     ctx.views.networks.refresh();
   });
 

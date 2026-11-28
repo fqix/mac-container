@@ -20,7 +20,10 @@ interface Info {
   networks: string[];
 }
 
-type Scalars = Pick<ContainerSettings, 'cpus' | 'memory' | 'user' | 'workdir'>;
+type Scalars = Pick<
+  ContainerSettings,
+  'cpus' | 'memory' | 'shmSize' | 'user' | 'workdir'
+>;
 
 const validPort = (n: number) => Number.isInteger(n) && n >= 1 && n <= 65535;
 
@@ -37,9 +40,13 @@ export function ContainerForm() {
   const [scalars, setScalars] = useState<Scalars>({
     cpus: '',
     memory: '',
+    shmSize: '',
     user: '',
     workdir: '',
   });
+  // Run form only: inspect shows neither, so the edit form cannot keep them
+  const [autoRemove, setAutoRemove] = useState(false);
+  const [initImage, setInitImage] = useState('');
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -65,6 +72,7 @@ export function ContainerForm() {
           setScalars({
             cpus: settings.cpus,
             memory: settings.memory,
+            shmSize: settings.shmSize,
             user: settings.user,
             workdir: settings.workdir,
           });
@@ -117,6 +125,9 @@ export function ContainerForm() {
       name: name.trim(),
       command: command.trim(),
       settings: {ports, mounts, env: env(), networks, ...scalars},
+      ...(info?.mode === 'run'
+        ? {run: {autoRemove, initImage: initImage.trim()}}
+        : {}),
     });
   };
 
@@ -387,6 +398,15 @@ export function ContainerForm() {
             onChange={e => setScalar('memory', e.target.value)}
           />
         </label>
+        <label>
+          <span>{t('shmSize')}</span>
+          <input
+            type="text"
+            placeholder={t('shmSizePlaceholder')}
+            value={scalars.shmSize}
+            onChange={e => setScalar('shmSize', e.target.value)}
+          />
+        </label>
       </div>
 
       <h2>{t('process')}</h2>
@@ -410,6 +430,34 @@ export function ContainerForm() {
           />
         </label>
       </div>
+
+      {editing ? null : (
+        <>
+          <h2>{t('lifecycle')}</h2>
+          <div className="fields">
+            <label className="wide">
+              <span>
+                <input
+                  type="checkbox"
+                  checked={autoRemove}
+                  onChange={e => setAutoRemove(e.target.checked)}
+                />{' '}
+                {t('autoRemove')}
+              </span>
+            </label>
+            <label className="wide">
+              <span>{t('initImage')}</span>
+              <input
+                type="text"
+                placeholder={t('defaultValue')}
+                value={initImage}
+                onChange={e => setInitImage(e.target.value)}
+              />
+              <small className="muted">{t('initImageHint')}</small>
+            </label>
+          </div>
+        </>
+      )}
 
       {problems.length ? (
         <div className="error" style={{marginTop: 16}}>

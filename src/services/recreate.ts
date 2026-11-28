@@ -3,7 +3,12 @@
 // means deleting the container and creating it again. No vscode dependency.
 // Field layout follows ContainerConfiguration / ProcessConfiguration of apple/container 1.7.1.
 
-import {type ContainerSettings, settingsArgs} from './containerSettings';
+import {
+  AUTO_REMOVE_LABEL,
+  type ContainerSettings,
+  INIT_IMAGE_LABEL,
+  settingsArgs,
+} from './containerSettings';
 
 type Json = Record<string, any>;
 
@@ -62,6 +67,17 @@ export function buildRecreateArgs(
   for (const [key, value] of Object.entries<string>(config.labels ?? {})) {
     args.push('--label', `${key}=${value}`);
   }
+  // Recorded by the run form: inspect shows neither flag
+  const labels: Json = config.labels ?? {};
+  if (labels[AUTO_REMOVE_LABEL] === 'true') {
+    args.push('--rm');
+  }
+  if (
+    typeof labels[INIT_IMAGE_LABEL] === 'string' &&
+    labels[INIT_IMAGE_LABEL]
+  ) {
+    args.push('--init-image', labels[INIT_IMAGE_LABEL]);
+  }
   for (const cap of config.capAdd ?? []) {
     args.push('--cap-add', cap);
   }
@@ -78,6 +94,24 @@ export function buildRecreateArgs(
   for (const [key, flag] of flags) {
     if (config[key]) {
       args.push(flag);
+    }
+  }
+  // The configuration keeps the final list: the runtime defaults plus additions, [] after NONE, or nothing for the
+  // defaults (Parser.maskedPaths / readonlyPaths in container 1.7.1). NONE first, then every path, rebuilds the same
+  // list. stopSignal comes from the image again, and `container run` has no flag for sysctls.
+  const pathOverrides: [string, string][] = [
+    ['maskedPaths', '--masked-path'],
+    ['readonlyPaths', '--read-only-path'],
+  ];
+  for (const [key, flag] of pathOverrides) {
+    const paths: unknown = config[key];
+    if (Array.isArray(paths)) {
+      args.push(flag, 'NONE');
+      for (const path of paths) {
+        if (typeof path === 'string') {
+          args.push(flag, path);
+        }
+      }
     }
   }
   const platform: Json | undefined = config.platform;

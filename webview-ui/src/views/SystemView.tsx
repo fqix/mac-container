@@ -160,12 +160,23 @@ function UsageCard({
           {t('reclaimable')} {formatBytes(entry.reclaimableBytes)} (
           {formatPercent(percent)})
         </span>
-        <button
-          className="secondary"
-          disabled={busy || entry.total <= entry.active}
-          onClick={() => send({type: 'prune', kind})}>
-          {t('prune')}
-        </button>
+        <span className="usage-actions">
+          {kind === 'containers' ? (
+            <button
+              className="secondary"
+              title={t('reclaimHint')}
+              disabled={busy}
+              onClick={() => send({type: 'reclaim'})}>
+              {t('reclaim')}
+            </button>
+          ) : null}
+          <button
+            className="secondary"
+            disabled={busy || entry.total <= entry.active}
+            onClick={() => send({type: 'prune', kind})}>
+            {t('prune')}
+          </button>
+        </span>
       </div>
     </div>
   );

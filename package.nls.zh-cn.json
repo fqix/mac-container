@@ -27,6 +27,7 @@
   "command.container.stats": "查看资源用量",
   "command.container.copyId": "复制 ID",
   "command.container.copyIp": "复制 IP 地址",
+  "command.container.reclaimSpace": "回收磁盘空间",
   "command.container.prune": "清理已停止的容器",
   "command.image.pull": "拉取镜像...",
   "command.image.build": "构建镜像...",

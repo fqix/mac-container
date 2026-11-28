@@ -240,6 +240,11 @@
         "category": "%category%"
       },
       {
+        "command": "appleContainer.container.reclaimSpace",
+        "title": "%command.container.reclaimSpace%",
+        "category": "%category%"
+      },
+      {
         "command": "appleContainer.container.prune",
         "title": "%command.container.prune%",
         "category": "%category%",
@@ -909,6 +914,10 @@
           "when": "!remoteName"
         },
         {
+          "command": "appleContainer.container.reclaimSpace",
+          "when": "false"
+        },
+        {
           "command": "appleContainer.container.prune",
           "when": "!remoteName"
         },
@@ -1354,6 +1363,11 @@
           "command": "appleContainer.container.copyIp",
           "when": "viewItem =~ /^container\\.running/",
           "group": "3_copy@2"
+        },
+        {
+          "command": "appleContainer.container.reclaimSpace",
+          "when": "viewItem =~ /^container\\.running/",
+          "group": "8_disk@1"
         },
         {
           "command": "appleContainer.container.delete",

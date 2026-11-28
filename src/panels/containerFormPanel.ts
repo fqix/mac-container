@@ -9,6 +9,7 @@ import type {ContainerCli} from '../services/cli';
 import {
   buildRunArgs,
   type ContainerSettings,
+  type RunOnlyOptions,
   EMPTY_SETTINGS,
   type FormFromWebview,
   type FormToWebview,
@@ -175,6 +176,7 @@ export class ContainerFormPanel implements vscode.Disposable {
               message.name,
               message.command,
               message.settings,
+              message.run,
             );
           }
           break;
@@ -246,6 +248,7 @@ export class ContainerFormPanel implements vscode.Disposable {
     name: string,
     command: string,
     settings: ContainerSettings,
+    run?: RunOnlyOptions,
   ): Promise<void> {
     const problems = validateSettings(settings, name, os.cpus().length);
     if (problems.length) {
@@ -262,7 +265,7 @@ export class ContainerFormPanel implements vscode.Disposable {
         },
         () =>
           this.cli.run(
-            buildRunArgs({image, name: finalName, command, settings}),
+            buildRunArgs({image, name: finalName, command, settings, run}),
             {timeoutMs: 10 * 60_000},
           ),
       );
@@ -370,6 +373,14 @@ export class ContainerFormPanel implements vscode.Disposable {
       cpus: vscode.l10n.t('CPUs'),
       memory: vscode.l10n.t('Memory'),
       memoryPlaceholder: vscode.l10n.t('e.g. 512M or 2G'),
+      shmSize: vscode.l10n.t('Shared memory (/dev/shm)'),
+      shmSizePlaceholder: vscode.l10n.t('e.g. 64M or 1G'),
+      lifecycle: vscode.l10n.t('Lifecycle'),
+      autoRemove: vscode.l10n.t('Delete the container when it stops'),
+      initImage: vscode.l10n.t('Init image'),
+      initImageHint: vscode.l10n.t(
+        'The image of the VM init process (--init-image); empty uses the system default',
+      ),
       defaultValue: vscode.l10n.t('default'),
       process: vscode.l10n.t('Process'),
       user: vscode.l10n.t('User'),
@@ -516,6 +527,9 @@ export function problemMessage(problem: SettingsProblem): string {
     ),
     memory: vscode.l10n.t(
       'memory must be a number with an optional K, M, G, T or P suffix',
+    ),
+    shmSize: vscode.l10n.t(
+      'shared memory must be a number with a K, M, G or T suffix',
     ),
     workdir: vscode.l10n.t('the working directory must be absolute'),
     name: vscode.l10n.t(

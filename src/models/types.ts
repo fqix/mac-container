@@ -61,7 +61,10 @@ export interface ImageSummary {
 
 export interface NetworkSummary {
   id: string;
+  /** nat, or hostOnly for a network created with --internal */
   mode?: string;
+  /** User labels, without the CLI's own resource role */
+  labels: Record<string, string>;
   ipv4Subnet?: string;
   ipv4Gateway?: string;
   ipv6Subnet?: string;

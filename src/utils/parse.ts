@@ -272,6 +272,11 @@ export function parseNetworks(data: unknown): NetworkSummary[] {
       ipv4Gateway: status.ipv4Gateway,
       ipv6Subnet: status.ipv6Subnet,
       builtin: config.labels?.[RESOURCE_ROLE_LABEL] === 'builtin',
+      labels: Object.fromEntries(
+        Object.entries<string>(config.labels ?? {}).filter(
+          ([key]) => key !== RESOURCE_ROLE_LABEL,
+        ),
+      ),
     };
   });
 }
