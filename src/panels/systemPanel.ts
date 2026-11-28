@@ -4,10 +4,11 @@ import * as vscode from 'vscode';
 
 import type {ContainerCli} from '../services/cli';
 import type {ServiceMonitor} from '../services/state';
-import type {
-  DiskUsageKind,
-  SystemFromWebview,
-  SystemToWebview,
+import {
+  type DiskUsageKind,
+  reclaimTargets,
+  type SystemFromWebview,
+  type SystemToWebview,
 } from '../services/systemOverview';
 import type {ReadonlyDocumentProvider} from '../ui/documents';
 import {describeError} from '../utils/i18n';
@@ -99,6 +100,23 @@ export class SystemPanel implements vscode.Disposable {
           await vscode.commands.executeCommand(PRUNE_COMMANDS[message.kind]);
           await this.refresh();
           break;
+        case 'reclaim': {
+          const ids = reclaimTargets(await this.deps.cli.listContainers());
+          if (ids.length) {
+            await vscode.commands.executeCommand(
+              'appleContainer.container.reclaimSpace',
+              ids,
+            );
+          } else {
+            void vscode.window.showInformationMessage(
+              vscode.l10n.t(
+                'No container is running: only running containers can give space back.',
+              ),
+            );
+          }
+          await this.refresh();
+          break;
+        }
         case 'reveal':
           await vscode.commands.executeCommand(
             'revealFileInOS',
@@ -187,6 +205,10 @@ export class SystemPanel implements vscode.Disposable {
       reclaimable: vscode.l10n.t('Reclaimable'),
       activeOfTotal: vscode.l10n.t('{0} in use of {1}'),
       prune: vscode.l10n.t('Prune'),
+      reclaim: vscode.l10n.t('Reclaim Space'),
+      reclaimHint: vscode.l10n.t(
+        'Give the space of files deleted inside running containers back to this Mac',
+      ),
       total: vscode.l10n.t('Total'),
     };
     return webviewHtml(

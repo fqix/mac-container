@@ -27,6 +27,7 @@
   "command.container.stats": "Show Stats",
   "command.container.copyId": "Copy ID",
   "command.container.copyIp": "Copy IP Address",
+  "command.container.reclaimSpace": "Reclaim Disk Space",
   "command.container.prune": "Prune Stopped Containers",
   "command.image.pull": "Pull Image...",
   "command.image.build": "Build Image...",

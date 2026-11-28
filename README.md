@@ -32,6 +32,7 @@
 | | |
 |---|---|
 | Hardware | Mac with Apple silicon |
+| macOS | 26 or later, as apple/container requires |
 | `container` CLI | [apple/container](https://github.com/apple/container/releases), tested with 1.7.1 |
 | Editor | VS Code 1.90 or later, or Cursor |
 | Optional | [container-compose](https://github.com/mcrich23/container-compose); the Remote - SSH extension; `kubectl` (downloaded on request) |
@@ -50,18 +51,19 @@ Then open **Apple Container** in the activity bar; if the service is stopped, st
 
 - Start, stop, restart, kill, delete and prune; **Attach Shell**, **View Logs**, **Upload Files...** / **Download...**.
 - Expand a container for its **Volumes** and **Ports**, including ports it listens on without publishing them.
+- **Reclaim Disk Space** gives the space of files deleted inside a running container back to the Mac (`container clean`, which trims its filesystem and writable volumes); without it the container's disk image keeps its size. **System Overview** does it for all running containers.
 - **Show Stats** for live CPU, memory, network and disk charts.
 
   ![Live stats charts](docs/media/stats.gif)
 
-- **Edit...** changes ports, mounts, environment, networks, CPUs, memory and user. Apple `container` cannot change these in place, so the container is recreated; **Keep Changes and Recreate** snapshots it first.
+- **Edit...** changes ports, mounts, environment, networks, CPUs, memory, shared memory (`/dev/shm`) and user. Apple `container` cannot change these in place, so the container is recreated; **Keep Changes and Recreate** snapshots it first.
 
   ![Editing ports and mounts](docs/media/edit.gif)
 
 ### Images and more
 
-- Images: pull, tag, push, delete, prune, export / import OCI archives; **Build Image...** and **Run...** open forms.
-- Networks, volumes, registry logins, and the BuildKit builder.
+- Images: pull, tag, push, delete, prune, export / import OCI archives; **Build Image...** and **Run...** open forms. The run form can also delete the container when it stops (`--rm`) and use another init image (`--init-image`).
+- Networks (NAT or host-only, with IPv6 subnets and labels), volumes, registry logins, and the BuildKit builder.
 - container-compose projects are grouped, with start, stop, delete and **Compose Up** / **Compose Down**.
 - The status bar starts or stops the service and opens the **System Overview** (versions, paths, disk usage with prune).
 

@@ -255,6 +255,7 @@ export function registerImageCommands(ctx: CommandContext): void {
         'name',
         'command',
         'settings',
+        'run',
       ]);
       const image = node?.resource.reference ?? (await pickImage(ctx));
       if (!image) {
@@ -276,6 +277,7 @@ export function registerImageCommands(ctx: CommandContext): void {
         name,
         command: direct.command ?? '',
         settings: {...EMPTY_SETTINGS, ...direct.settings},
+        run: direct.run,
       });
       await withProgress(
         vscode.l10n.t('Starting container from {0}...', image),

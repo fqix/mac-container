@@ -285,6 +285,7 @@ describe('Apple Container e2e', function () {
         names.sshBare,
         names.container,
         `${names.container}-run`,
+        `${names.container}-rm`,
         `${names.project}-web`,
         `${names.project}-worker`,
         names.edit,
@@ -372,6 +373,7 @@ describe('Apple Container e2e', function () {
         env: ['E2E_A=1', 'E2E_B=two words'],
         cpus: '2',
         memory: '640M',
+        shmSize: '96M',
         user: 'nobody',
         workdir: '/tmp',
       },
@@ -389,7 +391,32 @@ describe('Apple Container e2e', function () {
       api.cli.run(['exec', id, 'sh', '-c', script]).then(o => o.trim());
     assert.strictEqual(await exec('echo "$E2E_A|$E2E_B"'), '1|two words');
     assert.strictEqual(await exec('id -un; pwd'), 'nobody\n/tmp');
+    assert.match(await exec('df -h /dev/shm | tail -1'), /\b96M\b/);
     await api.cli.run(['delete', '--force', id]);
+  });
+
+  it('runs a container that deletes itself when it stops, with an explicit init image', async () => {
+    const image = (await children(api.views.images)).find(
+      n => n.resource.reference === IMAGE,
+    )!;
+    const id = `${names.container}-rm`;
+    // The system's own vminit image, from `container system property list`
+    const vminit = /image = "([^"]+vminit[^"]*)"/.exec(
+      await api.cli.run(['system', 'property', 'list']),
+    )?.[1];
+    assert.ok(vminit, 'no vminit image in the system properties');
+    await vscode.commands.executeCommand('appleContainer.image.run', image, {
+      name: id,
+      command: 'exec sleep 3600',
+      run: {autoRemove: true, initImage: vminit},
+    });
+    assert.ok((await api.cli.listContainers()).some(c => c.id === id));
+    await api.cli.run(['stop', id]);
+    await waitFor('the --rm container to be deleted', async () =>
+      (await api.cli.listContainers()).some(c => c.id === id)
+        ? undefined
+        : true,
+    );
   });
 
   it('opens the run form, not a container, when Run comes from the Images view', async () => {
@@ -408,6 +435,55 @@ describe('Apple Container e2e', function () {
     );
     assert.strictEqual((await api.cli.listContainers()).length, before);
     await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+  });
+
+  it('gives the space of deleted files back with Reclaim Disk Space', async function () {
+    this.timeout(5 * 60_000);
+    const id = `${names.container}-clean`;
+    generatedNames.push(id);
+    await api.cli.run(
+      ['run', '--detach', '--name', id, IMAGE, 'sleep', '600'],
+      {
+        timeoutMs: 120_000,
+      },
+    );
+    await api.cli.run(
+      [
+        'exec',
+        id,
+        'sh',
+        '-c',
+        'dd if=/dev/urandom of=/big bs=1M count=512 status=none && sync && rm /big && sync',
+      ],
+      {timeoutMs: 120_000},
+    );
+    const node = await waitFor('running container', async () =>
+      (await children(api.views.containers)).find(
+        n => n.resource.id === id && n.contextValue === 'container.running',
+      ),
+    );
+    const usage = async () => (await api.cli.systemDf()).containers.sizeBytes;
+    const before = await usage();
+    const messages: string[] = [];
+    stub('showInformationMessage', async (message: string) => {
+      messages.push(message);
+      return undefined;
+    });
+    await vscode.commands.executeCommand(
+      'appleContainer.container.reclaimSpace',
+      node,
+      [node],
+    );
+    // About 512 MiB came back; allow for what the container wrote meanwhile
+    assert.ok(
+      before - (await usage()) > 400 * 1024 ** 2,
+      `reclaimed only ${before - (await usage())} bytes`,
+    );
+    assert.match(
+      messages.join('\n'),
+      new RegExp(`Reclaimed about .+ from ${id}`),
+    );
+    await api.cli.run(['delete', '--force', id]);
   });
 
   it('runs a custom script in a container with a generated name', async () => {
@@ -1561,14 +1637,23 @@ describe('Apple Container e2e', function () {
   });
 
   it('creates and deletes a network', async () => {
-    // Name, then subnet (left empty)
-    answerInputs(names.network, '');
+    // Name, IPv4 subnet (left empty), IPv6 subnet, then labels; host-only mode in the picker
+    answerInputs(names.network, '', 'fd00:e2e::/64', 'purpose=e2e,team=tools');
+    stub('showQuickPick', async (items: readonly {internal?: boolean}[]) =>
+      items.find(i => i.internal),
+    );
     await vscode.commands.executeCommand('appleContainer.network.create');
     const network = (await children(api.views.networks)).find(
       n => n.resource.id === names.network,
     );
     assert.ok(network, 'network was not created');
     assert.strictEqual(network.contextValue, 'network');
+    assert.strictEqual(network.resource.mode, 'hostOnly');
+    assert.deepStrictEqual(network.resource.labels, {
+      purpose: 'e2e',
+      team: 'tools',
+    });
+    assert.match(network.resource.ipv6Subnet ?? '', /^fd00:e2e::/);
 
     confirmAll();
     await vscode.commands.executeCommand(

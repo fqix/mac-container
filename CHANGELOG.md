@@ -4,6 +4,9 @@
 
 - Editing a container keeps its masked and read-only paths (`--masked-path`, `--read-only-path`), which recreating it used to reset to the defaults
 - Fix **Run...** in the Images view (inline button or context menu) starting a container right away with default settings instead of opening the run form
+- **Reclaim Disk Space** on a running container, and **Reclaim Space** in System Overview for all of them, give the space of files deleted inside containers back to the Mac with `container clean`, and report how much `system df` shrank
+- **Create Network...** also asks for an IPv6 subnet, NAT or host-only (`--internal`) mode and labels; the Networks view shows the mode as NAT or host-only and lists a network's labels
+- The run and edit forms set the size of `/dev/shm` (`--shm-size`), which editing a container now keeps instead of resetting; the run form can delete the container when it stops (`--rm`) and use another init image (`--init-image`)
 
 ## 0.11.0
 

@@ -3,7 +3,12 @@
 // means deleting the container and creating it again. No vscode dependency.
 // Field layout follows ContainerConfiguration / ProcessConfiguration of apple/container 1.7.1.
 
-import {type ContainerSettings, settingsArgs} from './containerSettings';
+import {
+  AUTO_REMOVE_LABEL,
+  type ContainerSettings,
+  INIT_IMAGE_LABEL,
+  settingsArgs,
+} from './containerSettings';
 
 type Json = Record<string, any>;
 
@@ -61,6 +66,17 @@ export function buildRecreateArgs(
   }
   for (const [key, value] of Object.entries<string>(config.labels ?? {})) {
     args.push('--label', `${key}=${value}`);
+  }
+  // Recorded by the run form: inspect shows neither flag
+  const labels: Json = config.labels ?? {};
+  if (labels[AUTO_REMOVE_LABEL] === 'true') {
+    args.push('--rm');
+  }
+  if (
+    typeof labels[INIT_IMAGE_LABEL] === 'string' &&
+    labels[INIT_IMAGE_LABEL]
+  ) {
+    args.push('--init-image', labels[INIT_IMAGE_LABEL]);
   }
   for (const cap of config.capAdd ?? []) {
     args.push('--cap-add', cap);

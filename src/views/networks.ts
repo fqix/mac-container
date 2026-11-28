@@ -30,9 +30,10 @@ export class NetworksProvider extends ResourceProvider<NetworkSummary> {
     node.iconPath = new vscode.ThemeIcon(
       network.builtin ? 'globe' : 'type-hierarchy',
     );
+    const mode = modeLabel(network.mode);
     node.description = [
       network.ipv4Subnet,
-      network.mode,
+      mode,
       network.builtin ? vscode.l10n.t('built-in') : undefined,
     ]
       .filter(Boolean)
@@ -40,11 +41,15 @@ export class NetworksProvider extends ResourceProvider<NetworkSummary> {
     const md = new vscode.MarkdownString();
     md.appendMarkdown('**').appendText(network.id).appendMarkdown('**\n\n');
     const rows: [string, string | undefined][] = [
-      [vscode.l10n.t('Mode'), network.mode],
+      [vscode.l10n.t('Mode'), mode],
       [vscode.l10n.t('IPv4 Subnet'), network.ipv4Subnet],
       [vscode.l10n.t('IPv4 Gateway'), network.ipv4Gateway],
       [vscode.l10n.t('IPv6 Subnet'), network.ipv6Subnet],
     ];
+    const labels = Object.entries(network.labels)
+      .map(([key, value]) => `${key}=${value}`)
+      .join(', ');
+    rows.push([vscode.l10n.t('Labels'), labels]);
     for (const [k, v] of rows) {
       if (v) {
         md.appendMarkdown(`- ${k}: `).appendText(v).appendMarkdown('\n');
@@ -52,5 +57,17 @@ export class NetworksProvider extends ResourceProvider<NetworkSummary> {
     }
     node.tooltip = md;
     return node;
+  }
+}
+
+/** nat and hostOnly (--internal) as the Create Network picker names them */
+function modeLabel(mode: string | undefined): string | undefined {
+  switch (mode) {
+    case 'nat':
+      return vscode.l10n.t('NAT');
+    case 'hostOnly':
+      return vscode.l10n.t('Host-only');
+    default:
+      return mode;
   }
 }

@@ -3,7 +3,10 @@ import * as vscode from 'vscode';
 import {ContainerFormPanel} from '../panels/containerFormPanel';
 import {StatsPanel} from '../panels/statsPanel';
 import type {ContainerCli} from '../services/cli';
+import {reclaimTargets, trimmableBytes} from '../services/systemOverview';
 import {openCliTerminal} from '../ui/terminal';
+import {describeError} from '../utils/i18n';
+import {formatBytes} from '../utils/parse';
 import type {ContainerSummary} from '../models/types';
 import type {ContainerNode} from '../views/containers';
 import {
@@ -212,6 +215,20 @@ export function registerContainerCommands(ctx: CommandContext): void {
     },
   );
 
+  register(
+    ctx,
+    'appleContainer.container.reclaimSpace',
+    // From the Containers view: the selected nodes; from System Overview: the ids of the running containers
+    async (node?: ContainerNode | string[], nodes?: ContainerNode[]) => {
+      const ids = Array.isArray(node)
+        ? node.filter((id): id is string => typeof id === 'string')
+        : reclaimTargets(selection(node, nodes));
+      if (ids.length) {
+        await reclaimSpace(ctx, ids);
+      }
+    },
+  );
+
   register(ctx, 'appleContainer.container.prune', async () => {
     if (
       !(await confirm(
@@ -227,6 +244,46 @@ export function registerContainerCommands(ctx: CommandContext): void {
     showOutput(out, vscode.l10n.t('Stopped containers removed.'));
     await refresh();
   });
+}
+
+/**
+ * Gives the space of files deleted inside running containers back to the Mac with `container clean`, which trims their
+ * filesystems and writable volumes; without it the disk images keep their size. Reports how much `system df` shrank.
+ */
+export async function reclaimSpace(
+  ctx: CommandContext,
+  ids: string[],
+): Promise<void> {
+  const list = ids.join(', ');
+  const before = trimmableBytes(await ctx.cli.systemDf());
+  // One `container clean` for all: when one fails (it stopped meanwhile) the others were still trimmed, so the
+  // space is reported anyway and the failure after it
+  let failure: unknown;
+  await withProgress(
+    vscode.l10n.t('Reclaiming disk space of {0}...', list),
+    () =>
+      ctx.cli
+        .run(['clean', ...ids], {timeoutMs: 10 * 60_000})
+        .catch(error => (failure = error)),
+  );
+  // From `system df`, so other containers writing meanwhile blur the number
+  const freed = before - trimmableBytes(await ctx.cli.systemDf());
+  void vscode.window.showInformationMessage(
+    freed > 0
+      ? vscode.l10n.t('Reclaimed about {0} from {1}.', formatBytes(freed), list)
+      : vscode.l10n.t(
+          'Trimmed {0}; the disk usage did not shrink, so there was little or nothing to give back.',
+          list,
+        ),
+  );
+  if (failure) {
+    void vscode.window.showWarningMessage(
+      vscode.l10n.t(
+        'Some containers could not give space back: {0}',
+        describeError(failure),
+      ),
+    );
+  }
 }
 
 /** appleContainer.logTail: lines of log history to show first; 0 shows all */

@@ -16,6 +16,8 @@ export interface ContainerSettings {
   cpus: string;
   /** e.g. 512M or 2G; empty means the CLI default */
   memory: string;
+  /** Size of /dev/shm, e.g. 64M or 1G (`--shm-size`, configuration.shmSize); empty means the default */
+  shmSize: string;
   /** name, uid or uid:gid; empty means the image default */
   user: string;
   /** Empty means the image default */
@@ -29,6 +31,7 @@ export const EMPTY_SETTINGS: ContainerSettings = {
   networks: [],
   cpus: '',
   memory: '',
+  shmSize: '',
   user: '',
   workdir: '',
 };
@@ -60,9 +63,20 @@ export function settingsFromConfig(
     memory: resources.memoryInBytes
       ? `${Math.round(resources.memoryInBytes / 1024 / 1024)}M`
       : '',
+    shmSize: sizeSpec(config.shmSize),
     user: userSpec,
     workdir: init.workingDirectory ?? '',
   };
+}
+
+/** Bytes as `--shm-size` takes them back: whole MiB as M, else KiB as K */
+export function sizeSpec(bytes: unknown): string {
+  if (typeof bytes !== 'number' || !Number.isInteger(bytes) || bytes <= 0) {
+    return '';
+  }
+  return bytes % (1024 * 1024) === 0
+    ? `${bytes / 1024 / 1024}M`
+    : `${Math.ceil(bytes / 1024)}K`;
 }
 
 export function formatPublishSpec(port: PortMapping): string {
@@ -101,6 +115,9 @@ export function settingsArgs(settings: ContainerSettings): string[] {
   if (settings.memory) {
     args.push('--memory', settings.memory);
   }
+  if (settings.shmSize) {
+    args.push('--shm-size', settings.shmSize);
+  }
   for (const network of settings.networks) {
     args.push('--network', network);
   }
@@ -119,12 +136,42 @@ export interface RunForm {
   /** Shell script run with /bin/sh -c instead of the image command; empty keeps the image default */
   command: string;
   settings: ContainerSettings;
+  /**
+   * Only when running: `container inspect` shows neither, so editing a container (recreating it) could not keep them
+   */
+  run?: RunOnlyOptions;
+}
+
+/**
+ * Labels that record the run-only options on the container, since `container inspect` does not show `--rm` or
+ * `--init-image`: recreating a container (Edit...) keeps its labels and turns these back into the flags.
+ */
+export const AUTO_REMOVE_LABEL = 'apple-container-tools.run.auto-remove';
+export const INIT_IMAGE_LABEL = 'apple-container-tools.run.init-image';
+
+export interface RunOnlyOptions {
+  /** `--rm`: delete the container once it stops */
+  autoRemove: boolean;
+  /** `--init-image`: the image of the VM's init instead of the system's vminit; empty keeps the default */
+  initImage: string;
 }
 
 export function buildRunArgs(form: RunForm): string[] {
   const args = ['run', '--detach'];
   if (form.name) {
     args.push('--name', form.name);
+  }
+  if (form.run?.autoRemove) {
+    args.push('--rm', '--label', `${AUTO_REMOVE_LABEL}=true`);
+  }
+  const initImage = form.run?.initImage.trim();
+  if (initImage) {
+    args.push(
+      '--init-image',
+      initImage,
+      '--label',
+      `${INIT_IMAGE_LABEL}=${initImage}`,
+    );
   }
   args.push(...settingsArgs(form.settings));
   // --entrypoint replaces the image ENTRYPOINT too, so the script runs as is
@@ -191,6 +238,7 @@ export type ProblemReason =
   | 'envName'
   | 'cpus'
   | 'memory'
+  | 'shmSize'
   | 'workdir'
   | 'name';
 
@@ -267,6 +315,10 @@ export function validateSettings(
   if (settings.memory && !/^[1-9][0-9]*[KMGTP]?$/i.test(settings.memory)) {
     problems.push({section: 'resources', index: 1, reason: 'memory'});
   }
+  // A unit is required: what a bare number means is not documented
+  if (settings.shmSize && !/^[1-9][0-9]*[KMGT]$/i.test(settings.shmSize)) {
+    problems.push({section: 'resources', index: 2, reason: 'shmSize'});
+  }
   if (settings.workdir && !settings.workdir.startsWith('/')) {
     problems.push({section: 'process', index: 0, reason: 'workdir'});
   }
@@ -296,5 +348,12 @@ export type FormFromWebview =
   | {type: 'ready'}
   | {type: 'browse'; index: number}
   | {type: 'importEnv'; env: string[]}
-  | {type: 'save'; name: string; command: string; settings: ContainerSettings}
+  | {
+      type: 'save';
+      name: string;
+      command: string;
+      settings: ContainerSettings;
+      /** Only from the run form */
+      run?: RunOnlyOptions;
+    }
   | {type: 'cancel'};
