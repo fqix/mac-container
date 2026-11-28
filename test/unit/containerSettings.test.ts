@@ -128,6 +128,51 @@ describe('container settings', () => {
     assert.deepStrictEqual(pairs('--network'), []);
   });
 
+  it('keeps masked and read-only paths when recreating a container', () => {
+    const base = {
+      id: 'c',
+      image: {reference: 'ubuntu'},
+      initProcess: {executable: 'sleep', arguments: ['9']},
+    };
+    const flags = (config: Record<string, unknown>) => {
+      const args = buildRecreateArgs(
+        config,
+        settingsFromConfig(config, [], []),
+        {
+          start: true,
+        },
+      );
+      const values = (flag: string) =>
+        args.flatMap((a, i) => (a === flag ? [args[i + 1]] : []));
+      return {
+        masked: values('--masked-path'),
+        readOnly: values('--read-only-path'),
+      };
+    };
+    // As inspect shows them (container 1.7.1): absent for the defaults
+    assert.deepStrictEqual(flags(base), {masked: [], readOnly: []});
+    // The defaults plus an addition: NONE, then the whole list, rebuilds it exactly
+    assert.deepStrictEqual(
+      flags({
+        ...base,
+        maskedPaths: ['/proc/kcore', '/etc/hostname'],
+        readonlyPaths: ['/proc/sys', '/opt'],
+      }),
+      {
+        masked: ['NONE', '/proc/kcore', '/etc/hostname'],
+        readOnly: ['NONE', '/proc/sys', '/opt'],
+      },
+    );
+    // After NONE: an empty list
+    assert.deepStrictEqual(
+      flags({...base, maskedPaths: [], readonlyPaths: []}),
+      {
+        masked: ['NONE'],
+        readOnly: ['NONE'],
+      },
+    );
+  });
+
   it('parses .env files', () => {
     const text = [
       '# comment',

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Editing a container keeps its masked and read-only paths (`--masked-path`, `--read-only-path`), which recreating it used to reset to the defaults
+
 ## 0.11.0
 
 - **Add Dev Container Configuration...** can also install Kimi Code, MiMo Code and Qwen Code with their official install scripts, put on `PATH` for bash and zsh like the other agents

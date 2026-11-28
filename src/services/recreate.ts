@@ -80,6 +80,24 @@ export function buildRecreateArgs(
       args.push(flag);
     }
   }
+  // The configuration keeps the final list: the runtime defaults plus additions, [] after NONE, or nothing for the
+  // defaults (Parser.maskedPaths / readonlyPaths in container 1.7.1). NONE first, then every path, rebuilds the same
+  // list. stopSignal comes from the image again, and `container run` has no flag for sysctls.
+  const pathOverrides: [string, string][] = [
+    ['maskedPaths', '--masked-path'],
+    ['readonlyPaths', '--read-only-path'],
+  ];
+  for (const [key, flag] of pathOverrides) {
+    const paths: unknown = config[key];
+    if (Array.isArray(paths)) {
+      args.push(flag, 'NONE');
+      for (const path of paths) {
+        if (typeof path === 'string') {
+          args.push(flag, path);
+        }
+      }
+    }
+  }
   const platform: Json | undefined = config.platform;
   if (platform?.os && platform.architecture) {
     args.push(

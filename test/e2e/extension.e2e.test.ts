@@ -794,6 +794,9 @@ describe('Apple Container e2e', function () {
         names.edit,
         '--publish',
         '18098:80',
+        // Not in the form: recreating must keep it (it used to be dropped)
+        '--masked-path',
+        '/etc/hostname',
         IMAGE,
         'sleep',
         '3600',
@@ -890,6 +893,12 @@ describe('Apple Container e2e', function () {
       ]),
       [['/data', names.editVolume]],
     );
+    // Settings the form does not show survive the recreate
+    assert.deepStrictEqual(
+      after.configuration.maskedPaths,
+      before.configuration.maskedPaths,
+    );
+    assert.ok(after.configuration.maskedPaths.includes('/etc/hostname'));
     // Command and arguments survive the recreate
     assert.strictEqual(after.configuration.initProcess.executable, 'sleep');
     assert.deepStrictEqual(after.configuration.initProcess.arguments, ['3600']);
