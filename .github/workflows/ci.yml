@@ -105,7 +105,7 @@ jobs:
           test -f vsix-check/extension/dist/extension.js
           test -f vsix-check/extension/dist/webview/webview.js
           test -f vsix-check/extension/dist/webview/webview.css
-          test -f vsix-check/extension/l10n/bundle.l10n.zh-cn.json
+          for f in l10n/*.json package.nls*.json; do test -f "vsix-check/extension/$f"; done
           grep -q 'TargetPlatform="darwin-arm64"' vsix-check/extension.vsixmanifest
           if unzip -l "$vsix" | grep -E '\.map$|node_modules/|webview-ui/|/test/'; then
             echo "::error::VSIX contains source maps, node_modules or development files"

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The extension is also available in Traditional Chinese, Japanese, Korean, German, French, Spanish, Italian, Brazilian Portuguese, Russian, Polish, Turkish and Czech, following the VS Code display language
+
 ## 0.12.0
 
 - Editing a container keeps its masked and read-only paths (`--masked-path`, `--read-only-path`), which recreating it used to reset to the defaults
