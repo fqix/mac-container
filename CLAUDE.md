@@ -59,7 +59,7 @@ Test containers use Ubuntu (`docker.io/library/ubuntu:latest`), in the e2e suite
 ## Conventions
 
 - Formatting is Prettier with facebook/react's options (`.prettierrc.js`); `npm test` and CI fail on unformatted code. Code comments are in English.
-- User-facing strings: `vscode.l10n.t(...)` with the Simplified Chinese translation in `l10n/bundle.l10n.zh-cn.json`; manifest strings in `package.nls.json` / `package.nls.zh-cn.json`. Keep `README.md` and `README.zh-CN.md` in sync.
+- User-facing strings: `vscode.l10n.t(...)` with a translation in every `l10n/bundle.l10n.<locale>.json` (zh-cn, zh-tw, ja, ko, de, fr, es, it, pt-br, ru, pl, tr, cs: the set Microsoft's own extensions ship); manifest strings in `package.nls.json` / `package.nls.<locale>.json`. `npm run check:l10n` fails on a missing or unused string, or a translation that drops a `{0}` placeholder, `$(icon)`, `command:` link or code span without spaces. Keep `README.md` and `README.zh-CN.md` in sync.
 - Files from a remote workspace cannot be passed to the CLI (it runs on the Mac); commands check with `isLocal()`.
 - Conventional Commits; user-visible changes get a line under `## Unreleased` in `CHANGELOG.md`.
 - Releases: bump `version`, rename `## Unreleased` to the version, update the VSIX name in both READMEs, then publish a GitHub release whose tag (`vX.Y.Z`) matches `package.json`; `.github/workflows/release.yml` publishes the CI-built VSIX to the Marketplace and Open VSX and attaches it to the release.

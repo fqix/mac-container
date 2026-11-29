@@ -1,4 +1,6 @@
-// Verifies that every vscode.l10n.t() string and every package.json %key% has a translation in each locale bundle
+// Verifies that every vscode.l10n.t() string and every package.json %key% has a translation in each locale bundle, and
+// that each translation keeps the tokens of its source: {0} placeholders, $(icon) names, command: links and code spans
+// without spaces (commands, flags, paths), which must not be translated.
 import fs from 'fs';
 import path from 'path';
 
@@ -7,6 +9,32 @@ const root = path.resolve(
   '..',
 );
 const errors = [];
+
+/** The tokens of a string that its translations must keep, as a sorted list */
+function tokens(text) {
+  return [...text.matchAll(/\{\d+\}|\$\([a-z0-9~-]+\)|\]\((command:[^)]*)\)/g)]
+    .map(m => m[1] ?? m[0])
+    .sort();
+}
+
+function codeSpans(text) {
+  return new Set(text.match(/`[^`\s]+`/g) ?? []);
+}
+
+function checkTokens(file, key, source, translation) {
+  const want = tokens(source).join(' ');
+  const got = tokens(translation).join(' ');
+  if (want !== got) {
+    errors.push(
+      `${file}: ${JSON.stringify(key)} has tokens [${got}], expected [${want}]`,
+    );
+  }
+  for (const code of codeSpans(source)) {
+    if (!translation.includes(code)) {
+      errors.push(`${file}: ${JSON.stringify(key)} lacks ${code}`);
+    }
+  }
+}
 
 function walk(dir, out = []) {
   for (const name of fs.readdirSync(dir)) {
@@ -48,6 +76,8 @@ for (const file of fs
   for (const key of nlsKeys) {
     if (!(key in bundle)) {
       errors.push(`${file}: missing "${key}"`);
+    } else {
+      checkTokens(file, key, nlsDefault[key] ?? '', bundle[key]);
     }
   }
 }
@@ -58,6 +88,8 @@ for (const file of fs.readdirSync(l10nDir).filter(f => f.endsWith('.json'))) {
   for (const key of runtimeKeys) {
     if (!(key in bundle)) {
       errors.push(`l10n/${file}: missing ${JSON.stringify(key)}`);
+    } else {
+      checkTokens(`l10n/${file}`, key, key, bundle[key]);
     }
   }
   for (const key of Object.keys(bundle)) {
