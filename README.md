@@ -25,7 +25,8 @@
 - 🐧 **Machines** of `container machine`: persistent Linux environments with your Mac user and home directory.
 - 🖥️ **Containers, machines and pods as remote workspaces** over Remote-SSH, with no published port or running SSH daemon.
 - 📦 **`devcontainer.json` without Docker**, features and lifecycle commands included.
-- 📝 **Forms** to run, edit and build, in **English and the 13 languages of Microsoft's own extensions** (Simplified and Traditional Chinese, Japanese, Korean, German, French, Spanish, Italian, Brazilian Portuguese, Russian, Polish, Turkish, Czech), following the VS Code display language.
+- 📝 **Forms** to run, edit and build containers and images.
+- 🌐 **14 languages**, following the VS Code display language: English, Simplified and Traditional Chinese, Japanese, Korean, German, French, Spanish, Italian, Brazilian Portuguese, Russian, Polish, Turkish and Czech, the same set as Microsoft's own extensions.
 
 ## Requirements
 
