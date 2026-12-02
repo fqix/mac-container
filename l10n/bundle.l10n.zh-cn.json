@@ -480,5 +480,9 @@
   "shared memory must be a number with a K, M, G or T suffix": "共享内存必须是带 K、M、G 或 T 后缀的数字",
   "Reclaimed about {0} from {1}.": "已从 {1} 回收约 {0}。",
   "Trimmed {0}; the disk usage did not shrink, so there was little or nothing to give back.": "已对 {0} 执行 trim；磁盘占用没有减少，说明几乎没有可回收的空间。",
-  "Some containers could not give space back: {0}": "部分容器无法回收空间：{0}"
+  "Some containers could not give space back: {0}": "部分容器无法回收空间：{0}",
+  "Files": "文件",
+  "Open": "打开",
+  "Open Folder of {0} in Explorer": "在资源管理器中打开 {0} 的文件夹",
+  "{0} is larger than 64 MB. Download it instead.": "{0} 大于 64 MB，请改用下载。"
 }

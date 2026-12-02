@@ -480,5 +480,9 @@
   "shared memory must be a number with a K, M, G or T suffix": "공유 메모리는 K, M, G 또는 T 접미사가 붙은 숫자여야 합니다",
   "Reclaimed about {0} from {1}.": "{1}에서 약 {0}을(를) 회수했습니다.",
   "Trimmed {0}; the disk usage did not shrink, so there was little or nothing to give back.": "{0}을(를) trim했지만 디스크 사용량이 줄지 않았습니다. 반환할 공간이 거의 없었습니다.",
-  "Some containers could not give space back: {0}": "일부 컨테이너가 공간을 반환하지 못했습니다: {0}"
+  "Some containers could not give space back: {0}": "일부 컨테이너가 공간을 반환하지 못했습니다: {0}",
+  "Files": "파일",
+  "Open": "열기",
+  "Open Folder of {0} in Explorer": "탐색기에서 {0}의 폴더 열기",
+  "{0} is larger than 64 MB. Download it instead.": "{0}이(가) 64MB보다 큽니다. 대신 다운로드하세요."
 }

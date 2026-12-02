@@ -140,12 +140,29 @@ export class ContainerCli {
   }
 
   async run(args: string[], options: RunOptions = {}): Promise<string> {
+    return (await this.spawn(args, options, 'utf8')) as string;
+  }
+
+  /** run with binary stdin and stdout, e.g. for file contents; stdout is limited to 64 MiB */
+  async runBuffer(
+    args: string[],
+    options: Omit<RunOptions, 'input'> & {input?: Uint8Array} = {},
+  ): Promise<Buffer> {
+    return (await this.spawn(args, options, 'buffer')) as Buffer;
+  }
+
+  private async spawn(
+    args: string[],
+    options: Omit<RunOptions, 'input'> & {input?: string | Uint8Array},
+    encoding: 'utf8' | 'buffer',
+  ): Promise<string | Buffer> {
     const file = await this.executable();
     return new Promise((resolve, reject) => {
       const child = execFile(
         file,
         args,
         {
+          encoding,
           timeout: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
           maxBuffer: MAX_BUFFER,
           env: {...process.env, ...options.env, NO_COLOR: '1'},
@@ -162,7 +179,7 @@ export class ContainerCli {
               new CliError(
                 args,
                 (error as {code?: number | string}).code,
-                stderr || stdout,
+                stderr.toString() || stdout.toString(),
                 {cause: error},
               ),
             );
@@ -172,6 +189,8 @@ export class ContainerCli {
         },
       );
       if (options.input !== undefined) {
+        // A command that exits before reading all of stdin closes the pipe; its exit code tells what happened
+        child.stdin?.on('error', () => {});
         child.stdin?.end(options.input);
       }
     });

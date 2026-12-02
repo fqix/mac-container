@@ -480,5 +480,9 @@
   "shared memory must be a number with a K, M, G or T suffix": "共用記憶體必須是帶有 K、M、G 或 T 後綴的數字",
   "Reclaimed about {0} from {1}.": "已從 {1} 回收約 {0}。",
   "Trimmed {0}; the disk usage did not shrink, so there was little or nothing to give back.": "已對 {0} 執行 trim；磁碟使用量沒有減少，表示幾乎沒有可歸還的空間。",
-  "Some containers could not give space back: {0}": "部分容器無法歸還空間：{0}"
+  "Some containers could not give space back: {0}": "部分容器無法歸還空間：{0}",
+  "Files": "檔案",
+  "Open": "開啟",
+  "Open Folder of {0} in Explorer": "在檔案總管中開啟 {0} 的資料夾",
+  "{0} is larger than 64 MB. Download it instead.": "{0} 大於 64 MB，請改用下載。"
 }

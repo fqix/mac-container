@@ -480,5 +480,9 @@
   "shared memory must be a number with a K, M, G or T suffix": "общая память должна быть числом с суффиксом K, M, G или T",
   "Reclaimed about {0} from {1}.": "Освобождено около {0} в {1}.",
   "Trimmed {0}; the disk usage did not shrink, so there was little or nothing to give back.": "Для {0} выполнен trim; использование диска не уменьшилось, значит возвращать было почти нечего.",
-  "Some containers could not give space back: {0}": "Некоторые контейнеры не смогли вернуть место: {0}"
+  "Some containers could not give space back: {0}": "Некоторые контейнеры не смогли вернуть место: {0}",
+  "Files": "Файлы",
+  "Open": "Открыть",
+  "Open Folder of {0} in Explorer": "Открыть папку {0} в проводнике",
+  "{0} is larger than 64 MB. Download it instead.": "{0} больше 64 МБ. Скачайте его."
 }

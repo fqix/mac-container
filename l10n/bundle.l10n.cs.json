@@ -480,5 +480,9 @@
   "shared memory must be a number with a K, M, G or T suffix": "sdílená paměť musí být číslo s příponou K, M, G nebo T",
   "Reclaimed about {0} from {1}.": "Z {1} se uvolnilo asi {0}.",
   "Trimmed {0}; the disk usage did not shrink, so there was little or nothing to give back.": "Pro {0} byl proveden trim; využití disku nekleslo, takže nebylo skoro co vrátit.",
-  "Some containers could not give space back: {0}": "Některé kontejnery nemohly vrátit místo: {0}"
+  "Some containers could not give space back: {0}": "Některé kontejnery nemohly vrátit místo: {0}",
+  "Files": "Soubory",
+  "Open": "Otevřít",
+  "Open Folder of {0} in Explorer": "Otevřít složku {0} v Průzkumníkovi",
+  "{0} is larger than 64 MB. Download it instead.": "{0} je větší než 64 MB. Místo toho ho stáhněte."
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Files** under a running container in the Containers view browses its filesystem; files open in an editor and save back into the container. **Open Folder in Explorer...** adds a container folder to the workspace, where files can be created, renamed, deleted and dragged
+
 ## 0.13.0
 
 - The extension is also available in Traditional Chinese, Japanese, Korean, German, French, Spanish, Italian, Brazilian Portuguese, Russian, Polish, Turkish and Czech, following the VS Code display language
