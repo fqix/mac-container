@@ -7,6 +7,7 @@ import {registerBuilderCommands} from './commands/builder';
 import {registerComposeCommands} from './commands/compose';
 import {registerClusterCommands} from './commands/clusters';
 import {registerContainerCommands} from './commands/containers';
+import {registerHelmCommands} from './commands/helm';
 import {registerK8sCommands} from './commands/k8s';
 import {registerMachineCommands} from './commands/machines';
 import {
@@ -34,6 +35,9 @@ import {findConfigFiles} from './services/devcontainer';
 import {ServiceMonitor} from './services/state';
 import {StatsPanel} from './panels/statsPanel';
 import {SystemPanel} from './panels/systemPanel';
+import {PortForwards} from './services/portForward';
+import {HelmAccess} from './ui/helm';
+import {K8S_FS_SCHEME, K8sFileSystem} from './ui/k8sFileSystem';
 import {K8sAccess} from './ui/kubectl';
 import {ServiceStatusBar} from './ui/statusBar';
 import type {ResourceProvider} from './views/base';
@@ -81,6 +85,9 @@ export function activate(
   const monitor = new ServiceMonitor(cli);
   const documents = new ReadonlyDocumentProvider();
   const k8s = new K8sAccess(cli, context.globalStorageUri.fsPath);
+  const helm = new HelmAccess(k8s);
+  // kubectl port-forward processes, ended with the window
+  const forwards = new PortForwards();
   // apple-container://<id>/<path>: the files of running containers, for the Files section and the Explorer
   const files = new ContainerFileSystem(cli);
 
@@ -91,8 +98,20 @@ export function activate(
     networks: new NetworksProvider(monitor, cli),
     volumes: new VolumesProvider(monitor, cli),
     registries: new RegistriesProvider(monitor, cli),
-    clusters: new ClustersProvider(monitor, cli, k8s, context.globalState),
+    clusters: new ClustersProvider(
+      monitor,
+      cli,
+      k8s,
+      helm,
+      forwards,
+      context.globalState,
+    ),
   };
+  // apple-container-k8s:/<cluster>/<resource>/<namespace>/<name>.yaml: Kubernetes objects to edit and save back
+  const k8sFiles = new K8sFileSystem(k8s, () => {
+    views.clusters.clearCache();
+    views.clusters.refresh();
+  });
   const treeViews: [vscode.TreeView<unknown>, ResourceProvider<unknown>][] =
     Object.entries(views).map(([key, provider]) => {
       const p = provider as ResourceProvider<unknown>;
@@ -159,6 +178,11 @@ export function activate(
     vscode.workspace.registerFileSystemProvider(CONTAINER_FS_SCHEME, files, {
       isCaseSensitive: true,
     }),
+    k8sFiles,
+    vscode.workspace.registerFileSystemProvider(K8S_FS_SCHEME, k8sFiles, {
+      isCaseSensitive: true,
+    }),
+    {dispose: () => forwards.stopAll()},
     ...treeViews.flatMap(([view, provider]) => [view, provider]),
     // Service started or stopped: every view switches between its content and the welcome message
     monitor.onDidChangeKind(() => treeViews.forEach(([, p]) => p.refresh())),
@@ -183,6 +207,9 @@ export function activate(
     monitor,
     documents,
     k8s,
+    helm,
+    forwards,
+    k8sFiles,
     views,
     refreshAll,
     start,
@@ -203,6 +230,7 @@ export function activate(
   registerRegistryCommands(ctx);
   registerClusterCommands(ctx);
   registerK8sCommands(ctx);
+  registerHelmCommands(ctx);
   registerSystemCommands(ctx);
 
   // Poll only the visible views so a hidden sidebar costs nothing beyond the status check

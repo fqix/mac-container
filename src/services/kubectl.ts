@@ -17,7 +17,7 @@ export class KubectlError extends Error {
   constructor(
     readonly args: string[],
     readonly stderr: string,
-    options?: {cause?: unknown; exitCode?: number | string},
+    options?: {cause?: unknown; exitCode?: number | string; program?: string},
   ) {
     const reason =
       stderr
@@ -25,20 +25,29 @@ export class KubectlError extends Error {
         .map(l => l.trim())
         .find(Boolean)
         ?.replace(/^error:\s*/i, '') ?? 'failed';
-    super(`kubectl ${args.join(' ')}: ${reason}`, options);
+    super(
+      `${options?.program ?? 'kubectl'} ${args.join(' ')}: ${reason}`,
+      options,
+    );
     this.name = 'KubectlError';
     this.exitCode = options?.exitCode;
   }
 }
 
 /**
- * Runs kubectl with execFile (no shell) and resolves with its stdout. `shown` is what errors name as the command, so
+ * Runs kubectl (or helm) with execFile (no shell) and resolves with its stdout. `shown` is what errors name as the command, so
  * they leave out the kubeconfig arguments.
  */
 export function runProcess(
   executable: string,
   args: string[],
-  options: {timeoutMs?: number; input?: string; shown?: string[]} = {},
+  options: {
+    timeoutMs?: number;
+    input?: string;
+    shown?: string[];
+    /** What errors name the executable, e.g. helm */
+    program?: string;
+  } = {},
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = execFile(
@@ -51,6 +60,7 @@ export function runProcess(
             new KubectlError(options.shown ?? args, stderr || error.message, {
               cause: error,
               exitCode: (error as {code?: number | string}).code,
+              program: options.program,
             }),
           );
           return;
@@ -94,6 +104,47 @@ export function runKubectl(
     kubectlArgs(target, ['--request-timeout=15s', ...args]),
     {timeoutMs, input, shown: args},
   );
+}
+
+/**
+ * A kubeconfig that signs in to `server` as a service account with `token`. Values are JSON-quoted, which YAML reads
+ * as plain strings.
+ */
+export function serviceAccountKubeconfig(options: {
+  cluster: string;
+  server: string;
+  certificateAuthorityData?: string;
+  namespace: string;
+  account: string;
+  token: string;
+}): string {
+  const q = (value: string) => JSON.stringify(value);
+  const user = `${options.account}@${options.cluster}`;
+  return [
+    'apiVersion: v1',
+    'kind: Config',
+    'clusters:',
+    `  - name: ${q(options.cluster)}`,
+    '    cluster:',
+    `      server: ${q(options.server)}`,
+    ...(options.certificateAuthorityData
+      ? [
+          `      certificate-authority-data: ${q(options.certificateAuthorityData)}`,
+        ]
+      : []),
+    'users:',
+    `  - name: ${q(user)}`,
+    '    user:',
+    `      token: ${q(options.token)}`,
+    'contexts:',
+    `  - name: ${q(user)}`,
+    '    context:',
+    `      cluster: ${q(options.cluster)}`,
+    `      user: ${q(user)}`,
+    `      namespace: ${q(options.namespace)}`,
+    `current-context: ${q(user)}`,
+    '',
+  ].join('\n');
 }
 
 const VERSION = /^v\d+\.\d+\.\d+$/;

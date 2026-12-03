@@ -670,6 +670,154 @@
         "icon": "$(trash)"
       },
       {
+        "command": "appleContainer.k8s.edit",
+        "title": "%command.k8s.edit%",
+        "category": "%category%",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "appleContainer.k8s.previousLogs",
+        "title": "%command.k8s.previousLogs%",
+        "category": "%category%",
+        "icon": "$(history)"
+      },
+      {
+        "command": "appleContainer.k8s.attach",
+        "title": "%command.k8s.attach%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.k8s.portForward",
+        "title": "%command.k8s.portForward%",
+        "category": "%category%",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "appleContainer.k8s.portForward.open",
+        "title": "%command.k8s.portForward.open%",
+        "category": "%category%",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "appleContainer.k8s.portForward.copy",
+        "title": "%command.k8s.portForward.copy%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.k8s.portForward.stop",
+        "title": "%command.k8s.portForward.stop%",
+        "category": "%category%",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "appleContainer.k8s.cordon",
+        "title": "%command.k8s.cordon%",
+        "category": "%category%",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "appleContainer.k8s.uncordon",
+        "title": "%command.k8s.uncordon%",
+        "category": "%category%",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "appleContainer.k8s.drain",
+        "title": "%command.k8s.drain%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.k8s.trigger",
+        "title": "%command.k8s.trigger%",
+        "category": "%category%",
+        "icon": "$(play)"
+      },
+      {
+        "command": "appleContainer.k8s.suspend",
+        "title": "%command.k8s.suspend%",
+        "category": "%category%",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "appleContainer.k8s.resume",
+        "title": "%command.k8s.resume%",
+        "category": "%category%",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "appleContainer.k8s.serviceAccountKubeconfig",
+        "title": "%command.k8s.serviceAccountKubeconfig%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.helm.values",
+        "title": "%command.helm.values%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.helm.manifest",
+        "title": "%command.helm.manifest%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.helm.notes",
+        "title": "%command.helm.notes%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.helm.history",
+        "title": "%command.helm.history%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.helm.rollback",
+        "title": "%command.helm.rollback%",
+        "category": "%category%",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "appleContainer.helm.upgrade",
+        "title": "%command.helm.upgrade%",
+        "category": "%category%",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "appleContainer.helm.uninstall",
+        "title": "%command.helm.uninstall%",
+        "category": "%category%",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "appleContainer.helm.install",
+        "title": "%command.helm.install%",
+        "category": "%category%",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "appleContainer.helm.deploy",
+        "title": "%command.helm.deploy%",
+        "category": "%category%",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "appleContainer.helm.addRepo",
+        "title": "%command.helm.addRepo%",
+        "category": "%category%",
+        "icon": "$(add)"
+      },
+      {
+        "command": "appleContainer.helm.updateRepos",
+        "title": "%command.helm.updateRepos%",
+        "category": "%category%",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "appleContainer.helm.removeRepo",
+        "title": "%command.helm.removeRepo%",
+        "category": "%category%",
+        "icon": "$(trash)"
+      },
+      {
         "command": "appleContainer.kubectl.download",
         "title": "%command.kubectl.download%",
         "category": "%category%"
@@ -1172,7 +1320,7 @@
         },
         {
           "command": "appleContainer.k8s.apply",
-          "when": "!remoteName && (appleContainer.hasCluster && editorLangId == yaml)"
+          "when": "!remoteName && (appleContainer.hasCluster && editorLangId == yaml && !appleContainer.helmDraft)"
         },
         {
           "command": "appleContainer.k8s.openRemoteSsh",
@@ -1204,6 +1352,110 @@
         },
         {
           "command": "appleContainer.k8s.delete",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.edit",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.previousLogs",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.attach",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.portForward",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.portForward.open",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.portForward.copy",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.portForward.stop",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.cordon",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.uncordon",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.drain",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.trigger",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.suspend",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.resume",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.k8s.serviceAccountKubeconfig",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.helm.values",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.helm.manifest",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.helm.notes",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.helm.history",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.helm.rollback",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.helm.upgrade",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.helm.uninstall",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.helm.install",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.helm.deploy",
+          "when": "!remoteName && (appleContainer.helmDraft)"
+        },
+        {
+          "command": "appleContainer.helm.addRepo",
+          "when": "!remoteName && (appleContainer.hasCluster)"
+        },
+        {
+          "command": "appleContainer.helm.updateRepos",
+          "when": "!remoteName && (appleContainer.hasCluster)"
+        },
+        {
+          "command": "appleContainer.helm.removeRepo",
           "when": "false"
         },
         {
@@ -1752,12 +2004,12 @@
         },
         {
           "command": "appleContainer.clusterNode.exec",
-          "when": "viewItem == clusterNode.running",
+          "when": "viewItem =~ /^clusterNode\\.running/",
           "group": "inline@2"
         },
         {
           "command": "appleContainer.clusterNode.exec",
-          "when": "viewItem == clusterNode.running",
+          "when": "viewItem =~ /^clusterNode\\.running/",
           "group": "2_view@1"
         },
         {
@@ -1767,7 +2019,7 @@
         },
         {
           "command": "appleContainer.clusterNode.stats",
-          "when": "viewItem == clusterNode.running",
+          "when": "viewItem =~ /^clusterNode\\.running/",
           "group": "2_view@4"
         },
         {
@@ -1777,7 +2029,7 @@
         },
         {
           "command": "appleContainer.clusterNode.copyIp",
-          "when": "viewItem == clusterNode.running",
+          "when": "viewItem =~ /^clusterNode\\.running/",
           "group": "3_copy@2"
         },
         {
@@ -1817,7 +2069,7 @@
         },
         {
           "command": "appleContainer.k8s.scale",
-          "when": "viewItem =~ /^k8s\\.item\\.(deployments|statefulsets|replicasets)$/",
+          "when": "viewItem =~ /^k8s\\.item\\.(deployments|statefulsets|replicasets|replicationcontrollers)$/",
           "group": "1_workload@2"
         },
         {
@@ -1828,7 +2080,7 @@
         {
           "command": "appleContainer.k8s.describe",
           "when": "viewItem =~ /^k8s\\.item\\./ || viewItem =~ /^clusterNode/",
-          "group": "2_view@7"
+          "group": "2_view@8"
         },
         {
           "command": "appleContainer.k8s.delete",
@@ -1844,6 +2096,161 @@
           "command": "appleContainer.k8s.create",
           "when": "viewItem == k8s.kind || viewItem == k8s.section.namespaces",
           "group": "1_create@1"
+        },
+        {
+          "command": "appleContainer.k8s.edit",
+          "when": "viewItem =~ /^k8s\\.item\\./ && viewItem != k8s.item.events || viewItem =~ /^clusterNode/",
+          "group": "2_view@7"
+        },
+        {
+          "command": "appleContainer.k8s.previousLogs",
+          "when": "viewItem == k8s.item.pods",
+          "group": "1_pod@3"
+        },
+        {
+          "command": "appleContainer.k8s.attach",
+          "when": "viewItem == k8s.item.pods",
+          "group": "1_pod@4"
+        },
+        {
+          "command": "appleContainer.k8s.portForward",
+          "when": "viewItem =~ /^k8s\\.item\\.(pods|services)$/",
+          "group": "1_forward@1"
+        },
+        {
+          "command": "appleContainer.k8s.logs",
+          "when": "viewItem =~ /^k8s\\.item\\.(deployments|statefulsets|daemonsets|replicasets|replicationcontrollers|jobs)(\\.suspended)?$/",
+          "group": "1_workload@0"
+        },
+        {
+          "command": "appleContainer.k8s.trigger",
+          "when": "viewItem =~ /^k8s\\.item\\.cronjobs(\\.suspended)?$/",
+          "group": "1_workload@3"
+        },
+        {
+          "command": "appleContainer.k8s.suspend",
+          "when": "viewItem == k8s.item.cronjobs || viewItem == k8s.item.jobs",
+          "group": "1_workload@4"
+        },
+        {
+          "command": "appleContainer.k8s.resume",
+          "when": "viewItem == k8s.item.cronjobs.suspended || viewItem == k8s.item.jobs.suspended",
+          "group": "1_workload@4"
+        },
+        {
+          "command": "appleContainer.k8s.serviceAccountKubeconfig",
+          "when": "viewItem == k8s.item.serviceaccounts",
+          "group": "1_access@1"
+        },
+        {
+          "command": "appleContainer.k8s.cordon",
+          "when": "viewItem == clusterNode.running.schedulable",
+          "group": "1_node@1"
+        },
+        {
+          "command": "appleContainer.k8s.uncordon",
+          "when": "viewItem == clusterNode.running.cordoned",
+          "group": "1_node@1"
+        },
+        {
+          "command": "appleContainer.k8s.drain",
+          "when": "viewItem =~ /^clusterNode\\.running\\./",
+          "group": "1_node@2"
+        },
+        {
+          "command": "appleContainer.k8s.portForward.open",
+          "when": "viewItem == k8s.portForward",
+          "group": "inline@1"
+        },
+        {
+          "command": "appleContainer.k8s.portForward.stop",
+          "when": "viewItem == k8s.portForward",
+          "group": "inline@2"
+        },
+        {
+          "command": "appleContainer.k8s.portForward.open",
+          "when": "viewItem == k8s.portForward",
+          "group": "1_forward@1"
+        },
+        {
+          "command": "appleContainer.k8s.portForward.copy",
+          "when": "viewItem == k8s.portForward",
+          "group": "3_copy@1"
+        },
+        {
+          "command": "appleContainer.k8s.portForward.stop",
+          "when": "viewItem == k8s.portForward",
+          "group": "9_delete@1"
+        },
+        {
+          "command": "appleContainer.helm.upgrade",
+          "when": "viewItem == helm.release",
+          "group": "1_release@1"
+        },
+        {
+          "command": "appleContainer.helm.rollback",
+          "when": "viewItem == helm.release",
+          "group": "1_release@2"
+        },
+        {
+          "command": "appleContainer.helm.values",
+          "when": "viewItem == helm.release",
+          "group": "2_view@1"
+        },
+        {
+          "command": "appleContainer.helm.manifest",
+          "when": "viewItem == helm.release",
+          "group": "2_view@2"
+        },
+        {
+          "command": "appleContainer.helm.notes",
+          "when": "viewItem == helm.release",
+          "group": "2_view@3"
+        },
+        {
+          "command": "appleContainer.helm.history",
+          "when": "viewItem == helm.release",
+          "group": "2_view@4"
+        },
+        {
+          "command": "appleContainer.helm.uninstall",
+          "when": "viewItem == helm.release",
+          "group": "9_delete@1"
+        },
+        {
+          "command": "appleContainer.helm.install",
+          "when": "viewItem == helm.chart",
+          "group": "inline@1"
+        },
+        {
+          "command": "appleContainer.helm.install",
+          "when": "viewItem == helm.chart",
+          "group": "1_chart@1"
+        },
+        {
+          "command": "appleContainer.helm.addRepo",
+          "when": "viewItem == helm.charts",
+          "group": "inline@1"
+        },
+        {
+          "command": "appleContainer.helm.updateRepos",
+          "when": "viewItem == helm.charts",
+          "group": "inline@2"
+        },
+        {
+          "command": "appleContainer.helm.addRepo",
+          "when": "viewItem == helm.charts",
+          "group": "1_repo@1"
+        },
+        {
+          "command": "appleContainer.helm.updateRepos",
+          "when": "viewItem == helm.charts",
+          "group": "1_repo@2"
+        },
+        {
+          "command": "appleContainer.helm.removeRepo",
+          "when": "viewItem == helm.repo",
+          "group": "9_delete@1"
         }
       ],
       "explorer/context": [
@@ -1891,7 +2298,12 @@
       "editor/title": [
         {
           "command": "appleContainer.k8s.apply",
-          "when": "!remoteName && (appleContainer.hasCluster && resourceLangId == yaml)",
+          "when": "!remoteName && (appleContainer.hasCluster && resourceLangId == yaml && !appleContainer.helmDraft)",
+          "group": "navigation"
+        },
+        {
+          "command": "appleContainer.helm.deploy",
+          "when": "!remoteName && (appleContainer.helmDraft)",
           "group": "navigation"
         }
       ],
@@ -2006,6 +2418,12 @@
           "default": "",
           "scope": "machine",
           "markdownDescription": "%config.kubectlPath%"
+        },
+        "appleContainer.helmPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "%config.helmPath%"
         }
       }
     }

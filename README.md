@@ -91,7 +91,10 @@ Both ask for the Kubernetes version: the kindest/node image `container cluster` 
 ![Browsing a cluster, switching namespace and applying a new ConfigMap](docs/media/clusters.gif)
 
 - One cluster at a time, named in the title: **Switch Cluster...**, **Switch Namespace...**, and create, delete or write a cluster's kubeconfig context from the title bar.
-- Like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces, Events and Custom Resources (the definitions, then their kinds by API group, with the columns `kubectl get` prints), with **View YAML**, **Describe** and **Delete...**; pod logs, shell and **Open in Remote-SSH**; restart and scale for workloads.
+- Like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces, Events, Helm, Access Control and Custom Resources (the definitions, then their kinds by API group, with the columns `kubectl get` prints), with **View YAML**, **Edit YAML** (saving runs `kubectl replace`), **Describe** and **Delete...**. Kinds the cluster does not serve, such as VerticalPodAutoscalers, are left out.
+- Pods: logs (also of the previous container), shell, attach and **Open in Remote-SSH**. Workloads: logs of all their pods, restart and scale; CronJobs trigger, suspend and resume. Nodes: cordon, uncordon and drain. ServiceAccounts: a kubeconfig with a token.
+- **Forward Port...** on pods and services; running forwards are listed under Network > Port Forwarding.
+- Helm (with the `helm` on `PATH`): releases with their values, manifest, notes and history, upgrade, roll back and uninstall; charts of your Helm repositories to install with editable values.
 - **New Resource...** opens a YAML template; **Apply to Cluster** in the editor title applies it, or any YAML file.
 - Runs `kubectl` (offered for download from dl.k8s.io when missing) with a kubeconfig the extension keeps itself; `~/.kube/config` is left alone.
 
@@ -137,6 +140,7 @@ Memory is fixed per container (1 GB by default); dev containers get `appleContai
 | `appleContainer.path` | `container` | `container` CLI; also looked up in `/opt/homebrew/bin` and `/usr/local/bin`. |
 | `appleContainer.composePath` | `container-compose` | `container-compose` CLI. |
 | `appleContainer.kubectlPath` | | `kubectl` for clusters; empty uses `PATH`, then a downloaded one. |
+| `appleContainer.helmPath` | | `helm` for the Helm section; empty uses `PATH`. |
 | `appleContainer.cluster.kubeconfig` | | Kubeconfig that cluster create and delete update; empty: `KUBECONFIG`, else `~/.kube/config`. |
 | `appleContainer.insecureRegistries` | `[]` | Registries reached over plain http. |
 | `appleContainer.refreshInterval` | `5` | Refresh interval in seconds while a view is visible; `0` disables it. |

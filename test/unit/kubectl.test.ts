@@ -10,6 +10,8 @@ import {
   kubectlArgs,
   kubectlDownloadUrl,
   parseSha256,
+  runProcess,
+  serviceAccountKubeconfig,
 } from '../../src/services/kubectl';
 
 describe('kubectl', () => {
@@ -69,6 +71,42 @@ describe('kubectl', () => {
     assert.strictEqual(
       error.message,
       'kubectl get pods: the server doesn\'t have a resource type "podz"',
+    );
+  });
+
+  it('writes a kubeconfig for a service account token', () => {
+    const text = serviceAccountKubeconfig({
+      cluster: 'dev',
+      server: 'https://127.0.0.1:6443',
+      certificateAuthorityData: 'Q0E=',
+      namespace: 'team',
+      account: 'ci',
+      token: 'tok"en',
+    });
+    assert.ok(text.includes('      server: "https://127.0.0.1:6443"\n'));
+    assert.ok(text.includes('      certificate-authority-data: "Q0E="\n'));
+    // Quoted, so YAML reads it back as the same string
+    assert.ok(text.includes('      token: "tok\\"en"\n'));
+    assert.ok(text.includes('      namespace: "team"\n'));
+    assert.ok(text.endsWith('current-context: "ci@dev"\n'));
+    assert.ok(
+      !serviceAccountKubeconfig({
+        cluster: 'dev',
+        server: 's',
+        namespace: 'n',
+        account: 'a',
+        token: 't',
+      }).includes('certificate-authority-data'),
+    );
+  });
+
+  it('names the program in errors, e.g. helm', async () => {
+    await assert.rejects(
+      runProcess('/bin/sh', ['-c', 'echo "Error: boom" >&2; exit 1'], {
+        shown: ['list'],
+        program: 'helm',
+      }),
+      /^KubectlError: helm list: boom$|helm list: boom/,
     );
   });
 });

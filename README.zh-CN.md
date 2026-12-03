@@ -91,7 +91,10 @@
 ![浏览集群、切换命名空间并应用新建的 ConfigMap](docs/media/clusters.gif)
 
 - 一次显示一个集群，名称在标题上；标题栏可 **切换集群...**、**切换命名空间...**，以及创建、删除集群或把 context 写入 kubeconfig。
-- 和 Lens 一样分为节点、工作负载、配置、网络、存储、命名空间、事件和自定义资源（先列出 CRD，再按 API group 列出它们添加的资源类型，显示 `kubectl get` 输出的列），可 **查看 YAML**、**Describe**、**删除...**；Pod 可查看日志、打开 Shell、**在 Remote-SSH 中打开**；工作负载可重启和扩缩容。
+- 和 Lens 一样分为节点、工作负载、配置、网络、存储、命名空间、事件、Helm、访问控制和自定义资源（先列出 CRD，再按 API group 列出它们添加的资源类型，显示 `kubectl get` 输出的列），可 **查看 YAML**、**编辑 YAML**（保存时执行 `kubectl replace`）、**Describe**、**删除...**。集群不提供的资源类型（如 VerticalPodAutoscaler）不显示。
+- Pod：查看日志（包括上次运行的日志）、打开 Shell、Attach、**在 Remote-SSH 中打开**。工作负载：查看所有 Pod 的日志、重启、扩缩容；CronJob 可手动触发、暂停、恢复。节点：Cordon、Uncordon、Drain。ServiceAccount：生成带 Token 的 kubeconfig。
+- Pod 和 Service 可 **端口转发...**；运行中的转发列在 网络 > 端口转发 下。
+- Helm（使用 `PATH` 中的 `helm`）：Release 可查看 values、manifest、notes 和历史，可升级、回滚、卸载；可从已添加的 Helm 仓库安装 Chart，安装前可编辑 values。
 - **新建资源...** 打开 YAML 模板，编辑器标题栏的 **应用到集群** 应用它（或任意 YAML 文件）。
 - 通过 `kubectl` 访问（缺少时询问后从 dl.k8s.io 下载），使用扩展自己维护的 kubeconfig，不改动 `~/.kube/config`。
 
@@ -137,6 +140,7 @@ Apple `container` 的每个容器都是独立的轻量虚拟机，而不是共�
 | `appleContainer.path` | `container` | `container` CLI，也会在 `/opt/homebrew/bin`、`/usr/local/bin` 中查找 |
 | `appleContainer.composePath` | `container-compose` | `container-compose` CLI |
 | `appleContainer.kubectlPath` | | 浏览集群用的 `kubectl`；留空时使用 `PATH` 中的，再用下载的 |
+| `appleContainer.helmPath` | | Helm 分组用的 `helm`；留空时使用 `PATH` 中的 |
 | `appleContainer.cluster.kubeconfig` | | 创建、删除集群时更新的 kubeconfig；留空时用 `KUBECONFIG`，否则 `~/.kube/config` |
 | `appleContainer.insecureRegistries` | `[]` | 使用 http 访问的镜像仓库 |
 | `appleContainer.refreshInterval` | `5` | 视图可见时的刷新间隔（秒），`0` 关闭 |
