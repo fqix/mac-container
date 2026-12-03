@@ -2,7 +2,11 @@
 
 import * as vscode from 'vscode';
 
-export const DOCUMENT_SCHEME = 'apple-container';
+/**
+ * Not apple-container: that scheme is the container file system (src/ui/containerFileSystem.ts), and a file system
+ * provider takes precedence over a content provider of the same scheme
+ */
+export const DOCUMENT_SCHEME = 'apple-container-doc';
 
 type Loader = () => Promise<string>;
 

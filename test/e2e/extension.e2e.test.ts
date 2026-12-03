@@ -803,7 +803,8 @@ describe('Apple Container e2e', function () {
     );
     const doc = vscode.window.activeTextEditor?.document;
     assert.ok(doc, 'inspect did not open a document');
-    assert.strictEqual(doc.uri.scheme, 'apple-container');
+    // Not apple-container, the container file system's scheme
+    assert.strictEqual(doc.uri.scheme, 'apple-container-doc');
     assert.strictEqual(doc.languageId, 'json');
     assert.strictEqual(
       JSON.parse(doc.getText())[0].configuration.id,
