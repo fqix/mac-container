@@ -1,8 +1,15 @@
+import * as path from 'path';
+
 import * as vscode from 'vscode';
 
 import type {ContainerCli} from '../services/cli';
 import {ComposeProject, groupByComposeProject} from '../services/compose';
-import {relativeTime} from '../utils/i18n';
+import type {FsEntry} from '../services/containerFs';
+import {
+  containerFileUri,
+  type ContainerFileSystem,
+} from '../ui/containerFileSystem';
+import {describeError, relativeTime} from '../utils/i18n';
 import {formatBytes, formatPort, shortImageName} from '../utils/parse';
 import {
   containerPortUrl,
@@ -63,6 +70,57 @@ export class ContainerSectionNode extends vscode.TreeItem {
         ? container.mounts.length
         : container.publishedPorts.length;
     this.description = count ? String(count) : undefined;
+  }
+}
+
+/** The "Files" section of a running container: its root directory, browsed through the apple-container scheme */
+export class ContainerFilesNode extends vscode.TreeItem {
+  constructor(readonly container: ContainerSummary) {
+    super(vscode.l10n.t('Files'), vscode.TreeItemCollapsibleState.Collapsed);
+    this.id = `container:${container.id}/files`;
+    this.contextValue = 'containerFile.directory';
+    this.iconPath = new vscode.ThemeIcon('files');
+    this.description = '/';
+  }
+
+  get path(): string {
+    return '/';
+  }
+}
+
+/** A file or directory under Files; a file opens in an editor and saves back into the container */
+export class ContainerFileNode extends vscode.TreeItem {
+  constructor(
+    readonly container: ContainerSummary,
+    readonly path: string,
+    entry: FsEntry,
+  ) {
+    const directory = entry.type === 'directory';
+    super(
+      entry.name,
+      directory
+        ? vscode.TreeItemCollapsibleState.Collapsed
+        : vscode.TreeItemCollapsibleState.None,
+    );
+    const uri = containerFileUri(container.id, path);
+    this.id = `container:${container.id}/files${path}`;
+    this.resourceUri = uri;
+    // With resourceUri set, these take the icons of the file icon theme
+    this.iconPath = directory ? vscode.ThemeIcon.Folder : vscode.ThemeIcon.File;
+    this.contextValue = directory
+      ? 'containerFile.directory'
+      : 'containerFile.file';
+    this.tooltip = path;
+    if (entry.symlink) {
+      this.description = '↪';
+    }
+    if (!directory && entry.type === 'file') {
+      this.command = {
+        command: 'vscode.open',
+        title: vscode.l10n.t('Open'),
+        arguments: [uri],
+      };
+    }
   }
 }
 
@@ -176,12 +234,67 @@ export class ListeningPortNode extends vscode.TreeItem {
 /** How long listening ports are reused before the container is asked again */
 const LISTENING_PORTS_TTL_MS = 15_000;
 
+/**
+ * How long a listing under Files is reused: polling redraws the whole view every few seconds, and each expanded
+ * directory would otherwise run an exec every time. Changes made through the file system provider, and an explicit
+ * refresh, clear it.
+ */
+const FILES_TTL_MS = 30_000;
+
 export class ContainersProvider extends ResourceProvider<ContainerSummary> {
+  private readonly filesCache = new Map<
+    string,
+    {at: number; entries: Promise<FsEntry[]>}
+  >();
+
   constructor(
     monitor: ServiceMonitor,
     private readonly cli: ContainerCli,
+    private readonly files?: ContainerFileSystem,
   ) {
     super(monitor);
+    // Redraw after a save, create or delete; with polling off nothing else would
+    let pending: NodeJS.Timeout | undefined;
+    files?.onDidChangeFile(() => {
+      this.clearFilesCache();
+      clearTimeout(pending);
+      pending = setTimeout(() => this.refresh(), 300);
+    });
+  }
+
+  /** Lists Files again on the next redraw */
+  clearFilesCache(): void {
+    this.filesCache.clear();
+  }
+
+  private async fileNodes(
+    c: ContainerSummary,
+    dir: string,
+  ): Promise<TreeNode[]> {
+    if (!this.files) {
+      return [];
+    }
+    const key = `${c.id}@${c.startedAt ?? ''}:${dir}`;
+    let cached = this.filesCache.get(key);
+    if (!cached || Date.now() - cached.at >= FILES_TTL_MS) {
+      cached = {
+        at: Date.now(),
+        entries: this.files.list(containerFileUri(c.id, dir)),
+      };
+      this.filesCache.set(key, cached);
+    }
+    try {
+      return (await cached.entries).map(
+        e => new ContainerFileNode(c, path.posix.join(dir, e.name), e),
+      );
+    } catch (error) {
+      this.filesCache.delete(key);
+      const node = new vscode.TreeItem(vscode.l10n.t('Cannot list {0}', dir));
+      node.id = `container:${c.id}/files${dir}/error`;
+      node.iconPath = new vscode.ThemeIcon('error');
+      node.tooltip = describeError(error);
+      return [node];
+    }
   }
 
   protected async fetch(): Promise<ContainerSummary[]> {
@@ -216,7 +329,16 @@ export class ContainersProvider extends ResourceProvider<ContainerSummary> {
       if (hasPortsSection(c)) {
         sections.push(new ContainerSectionNode(c, 'ports'));
       }
+      if (hasFilesSection(c)) {
+        sections.push(new ContainerFilesNode(c));
+      }
       return sections;
+    }
+    if (element instanceof ContainerFilesNode) {
+      return this.fileNodes(element.container, '/');
+    }
+    if (element instanceof ContainerFileNode) {
+      return this.fileNodes(element.container, element.path);
     }
     if (element instanceof ContainerSectionNode) {
       const c = element.container;
@@ -285,7 +407,7 @@ export class ContainersProvider extends ResourceProvider<ContainerSummary> {
     const node = new ResourceNode(c, c.id);
     node.id = `container:${c.id}`;
     node.collapsibleState =
-      c.mounts.length || hasPortsSection(c)
+      c.mounts.length || hasPortsSection(c) || hasFilesSection(c)
         ? vscode.TreeItemCollapsibleState.Collapsed
         : vscode.TreeItemCollapsibleState.None;
     // Compose-managed containers get a suffix: they are edited through their compose file, not recreated here.
@@ -364,6 +486,11 @@ export class ContainersProvider extends ResourceProvider<ContainerSummary> {
 /** Published ports, or a running container that may listen on ports reachable through its IP */
 function hasPortsSection(c: ContainerSummary): boolean {
   return c.publishedPorts.length > 0 || (c.state === 'running' && !c.builder);
+}
+
+/** Files are read with exec, so only a running container has them; the builder is not browsed */
+function hasFilesSection(c: ContainerSummary): boolean {
+  return c.state === 'running' && !c.builder;
 }
 
 export function stateLabel(state: string): string {

@@ -480,5 +480,9 @@
   "shared memory must be a number with a K, M, G or T suffix": "pamięć współdzielona musi być liczbą z przyrostkiem K, M, G lub T",
   "Reclaimed about {0} from {1}.": "Odzyskano około {0} z {1}.",
   "Trimmed {0}; the disk usage did not shrink, so there was little or nothing to give back.": "Wykonano trim dla {0}; użycie dysku nie spadło, więc nie było prawie nic do zwrócenia.",
-  "Some containers could not give space back: {0}": "Niektóre kontenery nie mogły zwrócić miejsca: {0}"
+  "Some containers could not give space back: {0}": "Niektóre kontenery nie mogły zwrócić miejsca: {0}",
+  "Files": "Pliki",
+  "Open": "Otwórz",
+  "Open Folder of {0} in Explorer": "Otwórz folder {0} w Eksploratorze",
+  "{0} is larger than 64 MB. Download it instead.": "{0} jest większy niż 64 MB. Pobierz go zamiast tego."
 }

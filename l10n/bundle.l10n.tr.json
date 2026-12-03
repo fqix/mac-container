@@ -480,5 +480,9 @@
   "shared memory must be a number with a K, M, G or T suffix": "paylaşılan bellek K, M, G veya T sonekli bir sayı olmalıdır",
   "Reclaimed about {0} from {1}.": "{1} kapsayıcısından yaklaşık {0} geri kazanıldı.",
   "Trimmed {0}; the disk usage did not shrink, so there was little or nothing to give back.": "{0} için trim yapıldı; disk kullanımı azalmadı, yani geri verilecek alan çok azdı veya hiç yoktu.",
-  "Some containers could not give space back: {0}": "Bazı kapsayıcılar alanı geri veremedi: {0}"
+  "Some containers could not give space back: {0}": "Bazı kapsayıcılar alanı geri veremedi: {0}",
+  "Files": "Dosyalar",
+  "Open": "Aç",
+  "Open Folder of {0} in Explorer": "{0} klasörünü Gezgin'de aç",
+  "{0} is larger than 64 MB. Download it instead.": "{0} 64 MB'tan büyük. Bunun yerine indirin."
 }

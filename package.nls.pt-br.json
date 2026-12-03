@@ -136,5 +136,9 @@
   "command.k8s.delete": "Excluir...",
   "command.kubectl.download": "Baixar kubectl",
   "config.kubectlPath": "Caminho do `kubectl` usado para navegar pelos clusters. Vazio o procura em `PATH`, `/opt/homebrew/bin` e `/usr/local/bin` e, se não encontrar, usa após confirmação um kubectl que a extensão baixou de dl.k8s.io.",
-  "taskDefinition.id": "Identifica uma execução de uma tarefa do Apple Container (pull, compilação, contêiner de desenvolvimento, ...); a própria extensão cria essas tarefas."
+  "taskDefinition.id": "Identifica uma execução de uma tarefa do Apple Container (pull, compilação, contêiner de desenvolvimento, ...); a própria extensão cria essas tarefas.",
+  "command.container.openFolder": "Abrir pasta no Explorador...",
+  "command.containerFile.openFolder": "Abrir no Explorador",
+  "command.containerFile.upload": "Fazer upload de arquivos aqui...",
+  "command.containerFile.download": "Baixar..."
 }

@@ -136,5 +136,9 @@
   "command.k8s.delete": "Usuń...",
   "command.kubectl.download": "Pobierz kubectl",
   "config.kubectlPath": "Ścieżka do `kubectl` używanego do przeglądania klastrów. Puste pole oznacza wyszukiwanie w `PATH`, `/opt/homebrew/bin` i `/usr/local/bin`, a w razie braku — po potwierdzeniu — użycie kubectl pobranego przez rozszerzenie z dl.k8s.io.",
-  "taskDefinition.id": "Identyfikuje jedno uruchomienie zadania Apple Container (ściąganie, kompilacja, kontener deweloperski, ...); rozszerzenie samo tworzy te zadania."
+  "taskDefinition.id": "Identyfikuje jedno uruchomienie zadania Apple Container (ściąganie, kompilacja, kontener deweloperski, ...); rozszerzenie samo tworzy te zadania.",
+  "command.container.openFolder": "Otwórz folder w Eksploratorze...",
+  "command.containerFile.openFolder": "Otwórz w Eksploratorze",
+  "command.containerFile.upload": "Przekaż pliki tutaj...",
+  "command.containerFile.download": "Pobierz..."
 }

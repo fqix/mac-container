@@ -280,6 +280,8 @@ describe('Apple Container e2e', function () {
         ...generatedNames,
         ...devContainers,
         names.files,
+        `${names.files}-Fs`,
+        `${names.files}-fs2`,
         names.ports,
         names.ssh,
         names.sshBare,
@@ -600,6 +602,139 @@ describe('Apple Container e2e', function () {
     await api.cli.run(['delete', '--force', names.files]);
     fs.rmSync(local, {recursive: true, force: true});
     fs.rmSync(out.fsPath, {recursive: true, force: true});
+  });
+
+  it('browses and edits container files through the apple-container scheme', async () => {
+    // Uppercase letters: VS Code lowercases a URI authority it parses from a string
+    const id = `${names.files}-Fs`;
+    const other = `${names.files}-fs2`;
+    await api.cli.run(
+      ['run', '--detach', '--name', id, IMAGE, 'sleep', '3600'],
+      {
+        timeoutMs: 120_000,
+      },
+    );
+    const exec = (script: string) =>
+      api.cli.run(['exec', id, 'sh', '-c', script]).then(o => o.trim());
+    await exec(
+      'mkdir -p "/srv/a dir" && printf old > /srv/conf && chmod 640 /srv/conf && ln -s "/srv/a dir" /srv/link',
+    );
+    const uri = (p: string) => vscode.Uri.parse(`apple-container://${id}${p}`);
+    const wfs = vscode.workspace.fs;
+
+    // Listing: links count as what they point to
+    assert.deepStrictEqual(
+      (await wfs.readDirectory(uri('/srv'))).sort(),
+      [
+        ['a dir', vscode.FileType.Directory],
+        ['conf', vscode.FileType.File],
+        ['link', vscode.FileType.Directory | vscode.FileType.SymbolicLink],
+      ].sort(),
+    );
+    const stat = await wfs.stat(uri('/srv/conf'));
+    assert.strictEqual(stat.type, vscode.FileType.File);
+    assert.strictEqual(stat.size, 3);
+
+    // Overwriting keeps the owner and mode; binary content survives the round trip
+    await wfs.writeFile(uri('/srv/conf'), Buffer.from('new'));
+    assert.strictEqual(
+      await exec('cat /srv/conf; stat -c " %a" /srv/conf'),
+      'new 640',
+    );
+    const binary = Buffer.from(
+      Array.from({length: 70_000}, (_, i) => (i * 7) % 256),
+    );
+    await wfs.writeFile(uri('/srv/a dir/data.bin'), binary);
+    assert.deepStrictEqual(
+      Buffer.from(await wfs.readFile(uri('/srv/link/data.bin'))),
+      binary,
+    );
+
+    // Create, rename and delete
+    await wfs.createDirectory(uri('/srv/made'));
+    await wfs.rename(uri('/srv/a dir/data.bin'), uri('/srv/made/moved.bin'));
+    assert.strictEqual(await exec('ls /srv/made'), 'moved.bin');
+    await assert.rejects(
+      Promise.resolve(wfs.rename(uri('/srv/conf'), uri('/srv/made/moved.bin'))),
+      (e: vscode.FileSystemError) => e.code === 'FileExists',
+    );
+    await wfs.delete(uri('/srv/made'), {recursive: true});
+    await assert.rejects(
+      Promise.resolve(wfs.stat(uri('/srv/made'))),
+      (e: vscode.FileSystemError) => e.code === 'FileNotFound',
+    );
+
+    // The Files section of the container in the view, and editing a file through an editor
+    api.views.containers.clearFilesCache();
+    const node = await waitFor('fs container', async () =>
+      (await children(api.views.containers)).find(
+        n => n.resource.id === id && n.contextValue === 'container.running',
+      ),
+    );
+    const sections = await api.views.containers.getChildren(node);
+    const filesNode = sections.find(
+      n => n.contextValue === 'containerFile.directory',
+    );
+    assert.ok(filesNode, 'no Files section');
+    const srv = (await api.views.containers.getChildren(filesNode)).find(
+      n => n.label === 'srv',
+    );
+    assert.ok(srv, 'no srv in Files');
+    const entries = await api.views.containers.getChildren(srv);
+    assert.deepStrictEqual(
+      entries.map(n => [n.label, n.contextValue]),
+      [
+        ['a dir', 'containerFile.directory'],
+        ['link', 'containerFile.directory'],
+        ['conf', 'containerFile.file'],
+      ],
+    );
+    const conf = entries[2];
+    assert.strictEqual(conf.command?.command, 'vscode.open');
+    const doc = await vscode.workspace.openTextDocument(
+      conf.command!.arguments![0] as vscode.Uri,
+    );
+    assert.strictEqual(doc.getText(), 'new');
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(doc.uri, new vscode.Position(0, 3), ' edited');
+    await vscode.workspace.applyEdit(edit);
+    assert.ok(await doc.save(), 'save failed');
+    assert.strictEqual(await exec('cat /srv/conf'), 'new edited');
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+
+    // The lowercased authority of a restored URI still finds the container
+    assert.ok(
+      (
+        await wfs.readDirectory(
+          vscode.Uri.parse(`apple-container://${id.toLowerCase()}/srv`),
+        )
+      ).some(([name]) => name === 'conf'),
+    );
+
+    // Moving to another container copies, then deletes the source
+    await api.cli.run(
+      ['run', '--detach', '--name', other, IMAGE, 'sleep', '3600'],
+      {timeoutMs: 120_000},
+    );
+    const otherUri = (p: string) =>
+      vscode.Uri.parse(`apple-container://${other}${p}`);
+    await wfs.rename(uri('/srv/a dir'), otherUri('/tmp/moved dir'));
+    await wfs.rename(uri('/srv/conf'), otherUri('/tmp/moved dir/conf'));
+    assert.strictEqual(
+      await api.cli
+        .run(['exec', other, 'cat', '/tmp/moved dir/conf'])
+        .then(o => o.trim()),
+      'new edited',
+    );
+    assert.strictEqual(await exec('ls /srv'), 'link');
+    await api.cli.run(['delete', '--force', other]);
+
+    // A deleted container has no files to read (a path not read before, so no cached stat answers)
+    await api.cli.run(['delete', '--force', id]);
+    await assert.rejects(
+      Promise.resolve(wfs.stat(uri('/etc/hostname'))),
+      (e: vscode.FileSystemError) => e.code === 'Unavailable',
+    );
   });
 
   it('stops, starts, inspects and deletes a container', async () => {

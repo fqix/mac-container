@@ -136,5 +136,9 @@
   "command.k8s.delete": "Elimina...",
   "command.kubectl.download": "Scarica kubectl",
   "config.kubectlPath": "Percorso del `kubectl` usato per esplorare i cluster. Vuoto lo cerca in `PATH`, `/opt/homebrew/bin` e `/usr/local/bin`, poi usa, previa conferma, un kubectl scaricato dall'estensione da dl.k8s.io.",
-  "taskDefinition.id": "Identifica un'esecuzione di un'attività di Apple Container (pull, compilazione, container di sviluppo, ...); l'estensione crea queste attività autonomamente."
+  "taskDefinition.id": "Identifica un'esecuzione di un'attività di Apple Container (pull, compilazione, container di sviluppo, ...); l'estensione crea queste attività autonomamente.",
+  "command.container.openFolder": "Apri cartella in Esplora risorse...",
+  "command.containerFile.openFolder": "Apri in Esplora risorse",
+  "command.containerFile.upload": "Carica file qui...",
+  "command.containerFile.download": "Scarica..."
 }

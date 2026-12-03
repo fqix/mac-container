@@ -39,6 +39,7 @@
     "workspaceContains:.devcontainer/devcontainer.json",
     "workspaceContains:.devcontainer.json",
     "workspaceContains:.devcontainer/*/devcontainer.json",
+    "onFileSystem:apple-container",
     "onStartupFinished"
   ],
   "contributes": {
@@ -205,6 +206,30 @@
       {
         "command": "appleContainer.container.download",
         "title": "%command.container.download%",
+        "category": "%category%",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "appleContainer.container.openFolder",
+        "title": "%command.container.openFolder%",
+        "category": "%category%",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "appleContainer.containerFile.openFolder",
+        "title": "%command.containerFile.openFolder%",
+        "category": "%category%",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "appleContainer.containerFile.upload",
+        "title": "%command.containerFile.upload%",
+        "category": "%category%",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "appleContainer.containerFile.download",
+        "title": "%command.containerFile.download%",
         "category": "%category%",
         "icon": "$(cloud-download)"
       },
@@ -903,6 +928,22 @@
         },
         {
           "command": "appleContainer.container.download",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.container.openFolder",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.containerFile.openFolder",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.containerFile.upload",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.containerFile.download",
           "when": "false"
         },
         {
@@ -1612,6 +1653,31 @@
         {
           "command": "appleContainer.container.download",
           "when": "viewItem =~ /^container\\.running/",
+          "group": "2_files@2"
+        },
+        {
+          "command": "appleContainer.container.openFolder",
+          "when": "viewItem =~ /^container\\.running/",
+          "group": "2_files@3"
+        },
+        {
+          "command": "appleContainer.containerFile.openFolder",
+          "when": "viewItem == containerFile.directory",
+          "group": "inline"
+        },
+        {
+          "command": "appleContainer.containerFile.openFolder",
+          "when": "viewItem == containerFile.directory",
+          "group": "1_open@1"
+        },
+        {
+          "command": "appleContainer.containerFile.upload",
+          "when": "viewItem == containerFile.directory",
+          "group": "2_files@1"
+        },
+        {
+          "command": "appleContainer.containerFile.download",
+          "when": "viewItem =~ /^containerFile\\./",
           "group": "2_files@2"
         },
         {

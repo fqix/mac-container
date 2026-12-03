@@ -23,6 +23,10 @@ import {registerPortAndMountCommands} from './commands/ports';
 import {registerRegistryCommands} from './commands/registries';
 import {registerSystemCommands} from './commands/system';
 import {registerVolumeCommands} from './commands/volumes';
+import {
+  CONTAINER_FS_SCHEME,
+  ContainerFileSystem,
+} from './ui/containerFileSystem';
 import {DOCUMENT_SCHEME, ReadonlyDocumentProvider} from './ui/documents';
 import {BuildFormPanel} from './panels/buildFormPanel';
 import {ContainerFormPanel} from './panels/containerFormPanel';
@@ -77,9 +81,11 @@ export function activate(
   const monitor = new ServiceMonitor(cli);
   const documents = new ReadonlyDocumentProvider();
   const k8s = new K8sAccess(cli, context.globalStorageUri.fsPath);
+  // apple-container://<id>/<path>: the files of running containers, for the Files section and the Explorer
+  const files = new ContainerFileSystem(cli);
 
   const views = {
-    containers: new ContainersProvider(monitor, cli),
+    containers: new ContainersProvider(monitor, cli, files),
     images: new ImagesProvider(monitor, cli),
     machines: new MachinesProvider(monitor, cli),
     networks: new NetworksProvider(monitor, cli),
@@ -130,6 +136,8 @@ export function activate(
   const refreshAll = async () => {
     // An explicit refresh reads the clusters again instead of reusing kubectl output
     views.clusters.clearCache();
+    files.clearCache();
+    views.containers.clearFilesCache();
     await monitor.check();
     for (const [, provider] of treeViews) {
       provider.refresh();
@@ -147,6 +155,10 @@ export function activate(
       DOCUMENT_SCHEME,
       documents,
     ),
+    files,
+    vscode.workspace.registerFileSystemProvider(CONTAINER_FS_SCHEME, files, {
+      isCaseSensitive: true,
+    }),
     ...treeViews.flatMap(([view, provider]) => [view, provider]),
     // Service started or stopped: every view switches between its content and the welcome message
     monitor.onDidChangeKind(() => treeViews.forEach(([, p]) => p.refresh())),

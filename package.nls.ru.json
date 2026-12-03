@@ -136,5 +136,9 @@
   "command.k8s.delete": "Удалить...",
   "command.kubectl.download": "Скачать kubectl",
   "config.kubectlPath": "Путь к `kubectl` для просмотра кластеров. Если пусто, ищется в `PATH`, `/opt/homebrew/bin` и `/usr/local/bin`, а иначе после подтверждения используется kubectl, скачанный расширением с dl.k8s.io.",
-  "taskDefinition.id": "Обозначает один запуск задачи Apple Container (получение, сборка, контейнер разработки, ...); расширение само создает эти задачи."
+  "taskDefinition.id": "Обозначает один запуск задачи Apple Container (получение, сборка, контейнер разработки, ...); расширение само создает эти задачи.",
+  "command.container.openFolder": "Открыть папку в проводнике...",
+  "command.containerFile.openFolder": "Открыть в проводнике",
+  "command.containerFile.upload": "Отправить файлы сюда...",
+  "command.containerFile.download": "Скачать..."
 }
