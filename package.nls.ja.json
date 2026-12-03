@@ -113,6 +113,8 @@
   "welcome.noClusters": "Kubernetes クラスターはありません。クラスターの各ノードはコンテナーで、コンテキストは kubeconfig に書き込まれます。\n[クラスターの作成](command:appleContainer.cluster.create)",
   "command.cluster.create": "Kubernetes クラスターの作成...",
   "command.cluster.switch": "クラスターの切り替え...",
+  "command.cluster.start": "クラスターの起動",
+  "command.cluster.stop": "クラスターの停止",
   "command.cluster.delete": "クラスターの削除...",
   "command.cluster.writeConfig": "Kubeconfig を書き込む...",
   "command.cluster.copyContext": "コンテキスト名をコピー",

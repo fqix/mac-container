@@ -13,12 +13,27 @@ import {
   isValidClusterName,
   resolveKubeconfig,
 } from '../services/cluster';
-import {relativeTime} from '../utils/i18n';
+import {
+  DEFAULT_NODE_IMAGE,
+  fetchKindRelease,
+  imageKubernetesVersion,
+  looksLikeImageReference,
+} from '../services/nodeImages';
+import {
+  listAllClusters,
+  readRestartableKubeconfig,
+} from '../services/restartableCluster';
+import {describeError, relativeTime} from '../utils/i18n';
 import {parseJson} from '../utils/parse';
 import {runTask} from '../ui/terminal';
 import type {ClusterNodeTreeNode} from '../views/clusters';
 import {ask, CommandContext, confirm, register, withProgress} from './common';
 import {followLogs, openShell} from './containers';
+import {
+  createRestartableCluster,
+  deleteRestartableCluster,
+  registerRestartableClusterCommands,
+} from './restartableCluster';
 
 const configuredKubeconfig = () =>
   vscode.workspace
@@ -42,17 +57,129 @@ function kubeconfigTarget(): {
   };
 }
 
+interface NodeImagePick extends vscode.QuickPickItem {
+  image: string;
+}
+
+/**
+ * The node image, by Kubernetes version: the CLI's default first, then the images the latest kind release lists,
+ * fetched while the picker is open. Typing a reference offers it as the first item.
+ */
+async function pickNodeImage(title: string): Promise<string | undefined> {
+  const defaultItem: NodeImagePick = {
+    label: imageKubernetesVersion(DEFAULT_NODE_IMAGE) ?? DEFAULT_NODE_IMAGE,
+    description: vscode.l10n.t('Default'),
+    detail: DEFAULT_NODE_IMAGE,
+    image: DEFAULT_NODE_IMAGE,
+  };
+  let listed: NodeImagePick[] = [defaultItem];
+  const qp = vscode.window.createQuickPick<NodeImagePick>();
+  qp.title = title;
+  qp.placeholder = vscode.l10n.t(
+    'Kubernetes version of the nodes; type a node image reference to use it',
+  );
+  qp.ignoreFocusOut = true;
+  qp.matchOnDetail = true;
+  qp.items = listed;
+  qp.busy = true;
+  let closed = false;
+  const show = () => {
+    const typed = qp.value.trim();
+    // Typing a version such as 1.34 filters the list; only an image reference (repository/name:tag or @digest) is
+    // offered as an item of its own
+    qp.items =
+      looksLikeImageReference(typed) &&
+      !listed.some(i => i.label === typed || i.image === typed)
+        ? [
+            {
+              label: typed,
+              description: vscode.l10n.t('Pull and use this node image'),
+              image: typed,
+              alwaysShow: true,
+            },
+            ...listed,
+          ]
+        : listed;
+  };
+  qp.onDidChangeValue(show);
+  void fetchKindRelease().then(
+    release => {
+      if (closed) {
+        return;
+      }
+      listed = [
+        defaultItem,
+        ...release.images
+          .filter(i => i.image !== DEFAULT_NODE_IMAGE)
+          .map(i => ({
+            label: i.version,
+            description: `kind ${release.tag}`,
+            detail: i.image,
+            image: i.image,
+          })),
+      ];
+      qp.busy = false;
+      show();
+    },
+    error => {
+      if (closed) {
+        return;
+      }
+      qp.busy = false;
+      qp.placeholder = vscode.l10n.t(
+        'The kind releases could not be read ({0}): pick the default version or type a node image reference',
+        describeError(error),
+      );
+    },
+  );
+  return new Promise(resolve => {
+    let picked: string | undefined;
+    qp.onDidAccept(() => {
+      picked = qp.selectedItems[0]?.image;
+      qp.hide();
+    });
+    qp.onDidHide(() => {
+      closed = true;
+      qp.dispose();
+      resolve(picked);
+    });
+    qp.show();
+  });
+}
+
 export function registerClusterCommands(ctx: CommandContext): void {
   const {cli} = ctx;
   const refresh = () => {
     ctx.views.clusters.clearCache();
     ctx.views.clusters.refresh();
   };
+  registerRestartableClusterCommands(ctx);
 
   register(ctx, 'appleContainer.cluster.create', async () => {
     const title = vscode.l10n.t('Create Kubernetes Cluster');
+    const restartableKind = {
+      label: vscode.l10n.t('Restartable cluster'),
+      detail: vscode.l10n.t(
+        'Its nodes are containers this extension creates: stop and start the cluster, also after the Mac restarts.',
+      ),
+      clusterKind: 'restartable' as const,
+    };
+    const containerKind = {
+      label: vscode.l10n.t('container cluster'),
+      detail: vscode.l10n.t(
+        'Created by `container cluster create`, which can share the local image store. container 1.7.1 cannot stop and start it.',
+      ),
+      clusterKind: 'container' as const,
+    };
+    const kind = await vscode.window.showQuickPick(
+      [restartableKind, containerKind],
+      {title, placeHolder: vscode.l10n.t('Kind of cluster')},
+    );
+    if (!kind) {
+      return;
+    }
     const existing = new Set(
-      (await cli.listClusters()).map(cluster => cluster.name),
+      (await listAllClusters(cli)).map(cluster => cluster.name),
     );
     const name = await ask({
       title,
@@ -93,6 +220,23 @@ export function registerClusterCommands(ctx: CommandContext): void {
     if (!workers) {
       return;
     }
+    const nodeImage = await pickNodeImage(title);
+    if (!nodeImage) {
+      return;
+    }
+    if (kind.clusterKind === 'restartable') {
+      if (await createRestartableCluster(ctx, name, workers.count, nodeImage)) {
+        await ctx.views.clusters.select(name);
+        void vscode.window.showInformationMessage(
+          vscode.l10n.t(
+            'Cluster {0} is ready. To use it with kubectl, write its kubeconfig from the Kubernetes view.',
+            name,
+          ),
+        );
+      }
+      refresh();
+      return;
+    }
     // --shared-image-store fails right away when this build lacks cluster-shim (Homebrew's 1.7.1), so only offer it
     // when the helper is there
     const {installRoot} = await cli.systemStatus();
@@ -126,6 +270,7 @@ export function registerClusterCommands(ctx: CommandContext): void {
         name,
         workers: workers.count,
         sharedImageStore,
+        nodeImage,
       }),
       undefined,
       env,
@@ -150,10 +295,13 @@ export function registerClusterCommands(ctx: CommandContext): void {
     // The view's last listing (sorted, kept fresh by polling); list only when the view has not listed yet
     const clusters = provider.clusters.length
       ? provider.clusters
-      : (await cli.listClusters()).sort((a, b) => a.name.localeCompare(b.name));
+      : await listAllClusters(cli);
     const items = clusters.map(cluster => ({
       label: cluster.name,
       description: [
+        cluster.kind === 'restartable'
+          ? vscode.l10n.t('Restartable cluster')
+          : undefined,
         cluster.state,
         cluster.kubernetesVersion,
         vscode.l10n.t('{0} nodes', String(cluster.nodes.length)),
@@ -197,6 +345,24 @@ export function registerClusterCommands(ctx: CommandContext): void {
       return;
     }
     const name = cluster.name;
+    if (cluster.kind === 'restartable') {
+      if (
+        !(await confirm(
+          vscode.l10n.t('Delete cluster {0}?', name),
+          vscode.l10n.t('Delete'),
+          vscode.l10n.t(
+            'Its {0} node containers are deleted with everything in the cluster.',
+            String(cluster.nodes.length),
+          ),
+        ))
+      ) {
+        return;
+      }
+      await deleteRestartableCluster(ctx, cluster);
+      await ctx.k8s.kubeconfigs.remove(name);
+      refresh();
+      return;
+    }
     const {file, env} = kubeconfigTarget();
     if (
       !(await confirm(
@@ -223,8 +389,32 @@ export function registerClusterCommands(ctx: CommandContext): void {
   });
 
   register(ctx, 'appleContainer.cluster.writeConfig', async () => {
-    const name = ctx.views.clusters.current?.name;
+    const cluster = ctx.views.clusters.current;
+    const name = cluster?.name;
     if (!name) {
+      return;
+    }
+    if (cluster.kind === 'restartable') {
+      // A file of its own: merging into the user's kubeconfig is left to kubectl / KUBECONFIG
+      const picked = await vscode.window.showSaveDialog({
+        defaultUri: vscode.Uri.file(`${os.homedir()}/.kube/${name}.kubeconfig`),
+        title: vscode.l10n.t('Write Kubeconfig for {0}', name),
+      });
+      if (!picked) {
+        return;
+      }
+      const content = await readRestartableKubeconfig(cli, name);
+      if (content === undefined) {
+        void vscode.window.showWarningMessage(
+          vscode.l10n.t('The control plane of {0} was not found.', name),
+        );
+        refresh();
+        return;
+      }
+      await vscode.workspace.fs.writeFile(picked, Buffer.from(content));
+      void vscode.window.showInformationMessage(
+        vscode.l10n.t('Context {0} was written to {1}.', name, picked.fsPath),
+      );
       return;
     }
     const {file} = kubeconfigTarget();
@@ -272,8 +462,21 @@ export function registerClusterCommands(ctx: CommandContext): void {
   });
 
   register(ctx, 'appleContainer.cluster.inspect', async () => {
-    const name = ctx.views.clusters.current?.name;
+    const cluster = ctx.views.clusters.current;
+    const name = cluster?.name;
     if (!name) {
+      return;
+    }
+    if (cluster.kind === 'restartable') {
+      await ctx.documents.open(`/cluster/${name}.json`, async () =>
+        JSON.stringify(
+          (await listAllClusters(cli)).find(
+            c => c.kind === 'restartable' && c.name === name,
+          ) ?? null,
+          null,
+          2,
+        ),
+      );
       return;
     }
     // There is no `cluster inspect`; show this cluster's entry of the list output

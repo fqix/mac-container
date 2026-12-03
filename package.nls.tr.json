@@ -113,6 +113,8 @@
   "welcome.noClusters": "Kubernetes kümesi yok. Bir kümenin her düğümü bir kapsayıcıdır; bağlamı kubeconfig dosyanıza yazılır.\n[Küme oluştur](command:appleContainer.cluster.create)",
   "command.cluster.create": "Kubernetes kümesi oluştur...",
   "command.cluster.switch": "Küme değiştir...",
+  "command.cluster.start": "Kümeyi başlat",
+  "command.cluster.stop": "Kümeyi durdur",
   "command.cluster.delete": "Kümeyi sil...",
   "command.cluster.writeConfig": "Kubeconfig yaz...",
   "command.cluster.copyContext": "Bağlam adını kopyala",

@@ -1,11 +1,12 @@
-// Kubernetes clusters of `container cluster`, browsed like Lens: Nodes, Workloads, Config, Network, Storage,
-// Namespaces and Events under each cluster. Cluster and node containers come from the container CLI, the rest from
-// kubectl with an extension-owned kubeconfig.
+// Kubernetes clusters of `container cluster` and restartable clusters (src/services/restartableCluster.ts), browsed
+// like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces and Events under each cluster. Cluster and node
+// containers come from the container CLI, the rest from kubectl with an extension-owned kubeconfig.
 
 import * as vscode from 'vscode';
 
 import type {ContainerCli} from '../services/cli';
 import {isClusterUnsupported} from '../services/cluster';
+import {listAllClusters} from '../services/restartableCluster';
 import {
   K8S_GROUPS,
   K8S_KINDS,
@@ -148,6 +149,8 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
     private readonly state: vscode.Memento,
   ) {
     super(monitor);
+    k8s.kubeconfigs.kindOf = name =>
+      this.listed.find(cluster => cluster.name === name)?.kind;
   }
 
   override dispose(): void {
@@ -178,9 +181,7 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
 
   protected async fetch(): Promise<ClusterSummary[]> {
     try {
-      return (await this.cli.listClusters()).sort((a, b) =>
-        a.name.localeCompare(b.name),
-      );
+      return await listAllClusters(this.cli);
     } catch (error) {
       // A CLI without the cluster subcommand hides the view (package.json `when`)
       if (isClusterUnsupported(error)) {
@@ -287,7 +288,9 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
 
   private setShown(cluster: ClusterSummary | undefined): void {
     const key = (c: ClusterSummary | undefined) =>
-      c ? `${c.name}|${c.state}|${c.kubernetesVersion}|${c.nodes.length}` : '';
+      c
+        ? `${c.kind}|${c.name}|${c.state}|${c.kubernetesVersion}|${c.nodes.length}`
+        : '';
     if (key(cluster) === key(this.shown)) {
       return;
     }
@@ -296,6 +299,17 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
       'setContext',
       'appleContainer.hasCluster',
       !!cluster,
+    );
+    // Start / Stop are offered for restartable clusters only, by state
+    void vscode.commands.executeCommand(
+      'setContext',
+      'appleContainer.clusterKind',
+      cluster?.kind,
+    );
+    void vscode.commands.executeCommand(
+      'setContext',
+      'appleContainer.clusterState',
+      cluster?.state,
     );
     this.shownEmitter.fire(cluster);
   }

@@ -4,6 +4,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 import type {ContainerSummary} from '../models/types';
+import {isClusterNode} from '../services/restartableCluster';
 import {pickContainerPath} from '../ui/containerPathPicker';
 import {uniqueLocalPath} from '../utils/files';
 import type {ContainerNode} from '../views/containers';
@@ -114,7 +115,7 @@ export function registerFileCommands(ctx: CommandContext): void {
     async (uri?: vscode.Uri, uris?: vscode.Uri[]) => {
       const sources = uris?.length ? uris : uri ? [uri] : undefined;
       const running = (await cli.listContainers()).filter(
-        c => c.state === 'running' && !c.builder,
+        c => c.state === 'running' && !c.builder && !isClusterNode(c),
       );
       if (!running.length) {
         void vscode.window.showWarningMessage(

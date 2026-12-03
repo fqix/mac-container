@@ -113,6 +113,8 @@
   "welcome.noClusters": "沒有 Kubernetes 叢集。叢集的每個節點都是一個容器；其內容會寫入你的 kubeconfig。\n[建立叢集](command:appleContainer.cluster.create)",
   "command.cluster.create": "建立 Kubernetes 叢集...",
   "command.cluster.switch": "切換叢集...",
+  "command.cluster.start": "啟動叢集",
+  "command.cluster.stop": "停止叢集",
   "command.cluster.delete": "刪除叢集...",
   "command.cluster.writeConfig": "寫入 Kubeconfig...",
   "command.cluster.copyContext": "複製內容名稱",

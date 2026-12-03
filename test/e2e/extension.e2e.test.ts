@@ -13,6 +13,10 @@ import * as vscode from 'vscode';
 import {composeProjectName} from '../../src/services/compose';
 import {recreateContainer} from '../../src/panels/containerFormPanel';
 import {settingsFromConfig} from '../../src/services/containerSettings';
+import {
+  listAllClusters,
+  NODE_KUBECTL,
+} from '../../src/services/restartableCluster';
 import type {ExtensionApi} from '../../src/extension';
 import {parseJson} from '../../src/utils/parse';
 import type {ResourceProvider, TreeNode} from '../../src/views/base';
@@ -41,6 +45,13 @@ const names = {
   files: `e2e-files-${suffix}`,
   ports: `e2e-ports-${suffix}`,
   machine: `e2e-machine-${suffix}`,
+  cluster: `e2e-rc-${suffix}`,
+  /** Single-node restartable clusters by the Kubernetes minor version picked: the newest and oldest kind lists */
+  singleClusters: {
+    'v1.37': `e2e-rc137-${suffix}`,
+    'v1.34': `e2e-rc134-${suffix}`,
+  } as Record<string, string>,
+  ipgrab: `e2e-ipgrab-${suffix}`,
   pushed: `localhost:15095/e2e/ubuntu:${suffix}`,
 };
 
@@ -147,8 +158,11 @@ function scriptQuickPick(...steps: string[]): Promise<void> {
 /** Answers input boxes in order; fails the test if more are opened than expected */
 function answerInputs(...answers: string[]): void {
   const queue = [...answers];
-  stub('showInputBox', async () => {
-    assert.ok(queue.length, 'unexpected input box');
+  stub('showInputBox', async (options?: vscode.InputBoxOptions) => {
+    assert.ok(
+      queue.length,
+      `unexpected input box: ${options?.title ?? ''} ${options?.prompt ?? ''}`,
+    );
     return queue.shift();
   });
 }
@@ -306,6 +320,18 @@ describe('Apple Container e2e', function () {
     await api?.cli.run(['image', 'delete', names.pushed]).catch(ignore);
     await api?.cli.run(['delete', '--force', names.registry]).catch(ignore);
     await api?.cli.run(['machine', 'delete', names.machine]).catch(ignore);
+    await api?.cli
+      .run([
+        'delete',
+        '--force',
+        names.ipgrab,
+        `${names.cluster}-control-plane`,
+        `${names.cluster}-worker-1`,
+        ...Object.values(names.singleClusters).map(
+          cluster => `${cluster}-control-plane`,
+        ),
+      ])
+      .catch(ignore);
   });
 
   it('registers every command declared in package.json', async () => {
@@ -1875,6 +1901,284 @@ describe('Apple Container e2e', function () {
     assert.ok('images' in df && 'containers' in df && 'volumes' in df);
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
   });
+
+  it('creates, stops, starts and deletes a restartable cluster', async function () {
+    this.timeout(20 * 60_000);
+    const name = names.cluster;
+    const controlPlane = `${name}-control-plane`;
+    const nodeNames = [controlPlane, `${name}-worker-1`];
+    const kubectl = ['exec', controlPlane, ...NODE_KUBECTL];
+    const readyNodes = async () => {
+      try {
+        const out = await api.cli.run([
+          ...kubectl,
+          'get',
+          'nodes',
+          '--no-headers',
+        ]);
+        return out.split('\n').filter(l => /\sReady\s/.test(l)).length;
+      } catch {
+        return 0;
+      }
+    };
+    const cluster = async () =>
+      (await listAllClusters(api.cli)).find(
+        c => c.kind === 'restartable' && c.name === name,
+      );
+    const show = async () => {
+      await api.views.clusters.select(name);
+      await api.views.clusters.getChildren();
+      assert.strictEqual(api.views.clusters.current?.name, name);
+    };
+    const controlPlaneIp = async () =>
+      (await api.cli.listContainers()).find(c => c.id === controlPlane)?.ipv4;
+
+    // Create: kind, name, one worker, the default Kubernetes version
+    answerInputs(name);
+    const picked = scriptQuickPick('v1.35.5');
+    stub(
+      'showQuickPick',
+      async (items: readonly {clusterKind?: string; count?: number}[]) =>
+        items.find(i => i.clusterKind === 'restartable') ??
+        items.find(i => i.count === 1),
+    );
+    stub('showInformationMessage', async () => undefined);
+    await vscode.commands.executeCommand('appleContainer.cluster.create');
+    await picked;
+    const created = await cluster();
+    assert.ok(created, 'cluster not listed');
+    assert.strictEqual(created.state, 'running');
+    assert.deepStrictEqual(
+      created.nodes.map(n => n.name),
+      nodeNames,
+    );
+    assert.match(created.endpoint ?? '', /^\d+\.\d+\.\d+\.\d+:\d+$/);
+    assert.strictEqual(await readyNodes(), 2);
+    // Its nodes are not plain containers in the Containers view
+    const shownIds = (await children(api.views.containers)).map(
+      n => n.resource.id,
+    );
+    assert.ok(!shownIds.some(id => nodeNames.includes(id)));
+    // From the Mac through the gateway, with the kubeconfig the extension writes, when kubectl is there
+    if (await api.k8s.find()) {
+      const nodes = (await api.k8s.json(name, ['get', 'nodes'])) as {
+        items: unknown[];
+      };
+      assert.strictEqual(nodes.items.length, 2);
+    }
+
+    // Stop, take the control plane's address, start: the cluster comes back on new addresses
+    await show();
+    const before = await controlPlaneIp();
+    await vscode.commands.executeCommand('appleContainer.cluster.stop');
+    assert.strictEqual((await cluster())?.state, 'stopped');
+    await api.cli.run([
+      'run',
+      '--detach',
+      '--name',
+      names.ipgrab,
+      IMAGE,
+      'sleep',
+      '3600',
+    ]);
+    await show();
+    await vscode.commands.executeCommand('appleContainer.cluster.start');
+    assert.strictEqual((await cluster())?.state, 'running');
+    assert.notStrictEqual(await controlPlaneIp(), before);
+    assert.strictEqual(await readyNodes(), 2);
+
+    // A plain `container stop` / `container start` of the control plane, the worker left running
+    await api.cli.run(['stop', controlPlane], {timeoutMs: 120_000});
+    await api.cli.run(['start', controlPlane], {timeoutMs: 300_000});
+    await waitFor(
+      'nodes Ready after a plain restart',
+      async () => ((await readyNodes()) === 2 ? true : undefined),
+      5 * 60_000,
+    );
+    // Pods on the worker reach the API server through the kubernetes Service
+    await waitFor(
+      'kube-proxy on the worker',
+      async () => {
+        const out = await api.cli
+          .run([
+            ...kubectl,
+            '-n',
+            'kube-system',
+            'get',
+            'pods',
+            '-l',
+            'k8s-app=kube-proxy',
+            '--field-selector',
+            `spec.nodeName=${name}-worker-1`,
+            '-o',
+            'jsonpath={.items[0].status.containerStatuses[0].ready}',
+          ])
+          .catch(() => '');
+        return out === 'true' ? true : undefined;
+      },
+      3 * 60_000,
+    );
+
+    // Delete
+    await show();
+    confirmAll();
+    await vscode.commands.executeCommand('appleContainer.cluster.delete');
+    assert.strictEqual(await cluster(), undefined);
+    const left = (await api.cli.listContainers()).filter(c =>
+      nodeNames.includes(c.id),
+    );
+    assert.deepStrictEqual(left, []);
+  });
+
+  for (const [minor, name] of Object.entries(names.singleClusters)) {
+    it(`creates, stops and starts a single-node restartable cluster of Kubernetes ${minor}`, async function () {
+      this.timeout(15 * 60_000);
+      const controlPlane = `${name}-control-plane`;
+      const kubectl = ['exec', controlPlane, ...NODE_KUBECTL];
+      // Reads a manifest from stdin, which container exec only passes with --interactive
+      const kubectlStdin = [
+        'exec',
+        '--interactive',
+        controlPlane,
+        ...NODE_KUBECTL,
+      ];
+      const cluster = async () =>
+        (await listAllClusters(api.cli)).find(
+          c => c.kind === 'restartable' && c.name === name,
+        );
+      const show = async () => {
+        await api.views.clusters.select(name);
+        await api.views.clusters.getChildren();
+      };
+      // The image of the minor version the latest kind release lists
+      answerInputs(name);
+      const picked = scriptQuickPick(`${minor}.`);
+      stub(
+        'showQuickPick',
+        async (items: readonly {clusterKind?: string; count?: number}[]) =>
+          items.find(i => i.clusterKind === 'restartable') ??
+          items.find(i => i.count === 0),
+      );
+      stub('showInformationMessage', async () => undefined);
+      await vscode.commands.executeCommand('appleContainer.cluster.create');
+      await picked;
+      const created = await cluster();
+      assert.strictEqual(created?.state, 'running');
+      assert.deepStrictEqual(
+        created.nodes.map(n => n.name),
+        [controlPlane],
+      );
+      assert.ok(
+        created.kubernetesVersion?.startsWith(`${minor}.`),
+        created.kubernetesVersion,
+      );
+      const kubelet = await api.cli.run([
+        ...kubectl,
+        'get',
+        'nodes',
+        '-o',
+        'jsonpath={.items[0].status.nodeInfo.kubeletVersion}',
+      ]);
+      assert.ok(kubelet.startsWith(`${minor}.`), kubelet);
+      // A pod with a volume of the default StorageClass (local-path), on the only node: the control-plane taint is
+      // removed
+      const podWithVolume = (pod: string, command: string) =>
+        api.cli.run([...kubectlStdin, 'apply', '-f', '-'], {
+          input: JSON.stringify({
+            apiVersion: 'v1',
+            kind: 'Pod',
+            metadata: {name: pod},
+            spec: {
+              restartPolicy: 'Never',
+              containers: [
+                {
+                  name: 'main',
+                  image: IMAGE,
+                  command: ['sh', '-c', command],
+                  volumeMounts: [{name: 'data', mountPath: '/data'}],
+                },
+              ],
+              volumes: [
+                {name: 'data', persistentVolumeClaim: {claimName: 'e2e-pvc'}},
+              ],
+            },
+          }),
+        });
+      const podRunning = (pod: string) =>
+        waitFor(
+          `pod ${pod} running`,
+          async () => {
+            const phase = await api.cli
+              .run([
+                ...kubectl,
+                'get',
+                'pod',
+                pod,
+                '-o',
+                'jsonpath={.status.phase}',
+              ])
+              .catch(() => '');
+            return phase === 'Running' ? true : undefined;
+          },
+          5 * 60_000,
+        );
+      await api.cli.run([...kubectlStdin, 'apply', '-f', '-'], {
+        input: JSON.stringify({
+          apiVersion: 'v1',
+          kind: 'PersistentVolumeClaim',
+          metadata: {name: 'e2e-pvc'},
+          spec: {
+            accessModes: ['ReadWriteOnce'],
+            resources: {requests: {storage: '64Mi'}},
+          },
+        }),
+      });
+      await podWithVolume('e2e-pod', 'echo kept > /data/file; sleep 3600');
+      await podRunning('e2e-pod');
+      assert.strictEqual(
+        await api.cli.run([
+          ...kubectl,
+          'get',
+          'pvc',
+          'e2e-pvc',
+          '-o',
+          'jsonpath={.spec.storageClassName}/{.status.phase}',
+        ]),
+        'standard/Bound',
+      );
+
+      // Stop and start again: a new pod reads what the first one wrote
+      await show();
+      await vscode.commands.executeCommand('appleContainer.cluster.stop');
+      assert.strictEqual((await cluster())?.state, 'stopped');
+      await show();
+      await vscode.commands.executeCommand('appleContainer.cluster.start');
+      assert.strictEqual((await cluster())?.state, 'running');
+      await api.cli.run([...kubectl, 'delete', 'pod', 'e2e-pod']);
+      await podWithVolume('e2e-pod2', 'sleep 3600');
+      await podRunning('e2e-pod2');
+      assert.strictEqual(
+        (
+          await api.cli.run([
+            ...kubectl,
+            'exec',
+            'e2e-pod2',
+            '--',
+            'cat',
+            '/data/file',
+          ])
+        ).trim(),
+        'kept',
+      );
+
+      await show();
+      confirmAll();
+      await vscode.commands.executeCommand('appleContainer.cluster.delete');
+      assert.ok(
+        !(await api.cli.listContainers()).some(c => c.id === controlPlane),
+      );
+    });
+  }
 
   it('reports a missing CLI through the welcome view state', async () => {
     const config = vscode.workspace.getConfiguration('appleContainer');

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Create Kubernetes Cluster...** can create a restartable cluster: its nodes are containers the extension creates, so **Start Cluster** and **Stop Cluster** work, also after the Mac restarts, which `container cluster` in container 1.7.1 does not support
+- **Prune** in the Containers view keeps the stopped nodes of restartable clusters
+- Restartable clusters get kind's local-path storage with the default StorageClass `standard`
+- **Create Kubernetes Cluster...** asks for the Kubernetes version: the default node image, the images the latest kind release lists, or a typed node image reference
+
 ## 0.13.0
 
 - The extension is also available in Traditional Chinese, Japanese, Korean, German, French, Spanish, Italian, Brazilian Portuguese, Russian, Polish, Turkish and Czech, following the VS Code display language

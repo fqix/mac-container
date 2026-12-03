@@ -113,6 +113,8 @@
   "welcome.noClusters": "Nenhum cluster Kubernetes. Cada nó de um cluster é um contêiner; o contexto é gravado no seu kubeconfig.\n[Criar cluster](command:appleContainer.cluster.create)",
   "command.cluster.create": "Criar cluster Kubernetes...",
   "command.cluster.switch": "Trocar de cluster...",
+  "command.cluster.start": "Iniciar cluster",
+  "command.cluster.stop": "Parar cluster",
   "command.cluster.delete": "Excluir cluster...",
   "command.cluster.writeConfig": "Gravar kubeconfig...",
   "command.cluster.copyContext": "Copiar nome do contexto",

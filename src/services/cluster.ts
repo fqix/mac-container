@@ -2,10 +2,12 @@
 
 import * as path from 'path';
 
-import {rm} from 'fs/promises';
+import {mkdir, rm, writeFile} from 'fs/promises';
 
 import {CliError, ContainerCli} from './cli';
 import type {KubeTarget} from './kubectl';
+import type {ClusterSummary} from '../models/types';
+import {readRestartableKubeconfig} from './restartableCluster';
 
 /** Expands a leading ~ to the home directory */
 export function expandHome(file: string, home: string): string {
@@ -79,6 +81,8 @@ export interface ClusterCreateOptions {
   name: string;
   workers: number;
   sharedImageStore: boolean;
+  /** Node image reference; the CLI's default when left out */
+  nodeImage?: string;
 }
 
 export function clusterCreateArgs(options: ClusterCreateOptions): string[] {
@@ -89,6 +93,7 @@ export function clusterCreateArgs(options: ClusterCreateOptions): string[] {
     options.name,
     ...(options.workers > 0 ? ['--workers', String(options.workers)] : []),
     ...(options.sharedImageStore ? ['--shared-image-store'] : []),
+    ...(options.nodeImage ? ['--node-image', options.nodeImage] : []),
   ];
 }
 
@@ -112,6 +117,13 @@ export function writeConfigArgs(cluster: string, kubeconfig: string): string[] {
 export class ClusterKubeconfigs {
   private readonly written = new Map<string, Promise<KubeTarget>>();
 
+  /**
+   * The kind of a cluster when known (the Kubernetes view sets this from its listing), so a `container cluster` does not
+   * need a container listing to tell it from a restartable one
+   */
+  kindOf: (cluster: string) => ClusterSummary['kind'] | undefined = () =>
+    undefined;
+
   constructor(
     private readonly cli: ContainerCli,
     private readonly dir: string,
@@ -124,10 +136,7 @@ export class ClusterKubeconfigs {
   target(cluster: string): Promise<KubeTarget> {
     let pending = this.written.get(cluster);
     if (!pending) {
-      const kubeconfig = this.file(cluster);
-      const write = this.cli
-        .run(writeConfigArgs(cluster, kubeconfig))
-        .then(() => ({kubeconfig, context: cluster}));
+      const write = this.write(cluster);
       // A failed write is retried on the next call, unless a newer write replaced it meanwhile
       write.catch(() => {
         if (this.written.get(cluster) === write) {
@@ -138,6 +147,22 @@ export class ClusterKubeconfigs {
       pending = write;
     }
     return pending;
+  }
+
+  /** A restartable cluster's kubeconfig comes from its control plane, a `container cluster`'s from write-config */
+  private async write(cluster: string): Promise<KubeTarget> {
+    const kubeconfig = this.file(cluster);
+    const restartable =
+      this.kindOf(cluster) === 'container'
+        ? undefined
+        : await readRestartableKubeconfig(this.cli, cluster);
+    if (restartable !== undefined) {
+      await mkdir(this.dir, {recursive: true});
+      await writeFile(kubeconfig, restartable, {mode: 0o600});
+    } else {
+      await this.cli.run(writeConfigArgs(cluster, kubeconfig));
+    }
+    return {kubeconfig, context: cluster};
   }
 
   /** Written again on next use, e.g. after the cluster was recreated with new certificates */

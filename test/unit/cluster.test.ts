@@ -15,6 +15,11 @@ import {
   isValidClusterName,
   resolveKubeconfig,
 } from '../../src/services/cluster';
+import {
+  CLUSTER_LABEL,
+  ENDPOINT_LABEL,
+  ROLE_LABEL,
+} from '../../src/services/restartableCluster';
 
 describe('cluster', () => {
   const home = '/Users/dev';
@@ -67,6 +72,22 @@ describe('cluster', () => {
         '--shared-image-store',
       ],
     );
+    assert.deepStrictEqual(
+      clusterCreateArgs({
+        name: 'dev',
+        workers: 0,
+        sharedImageStore: false,
+        nodeImage: 'kindest/node:v1.34.11',
+      }),
+      [
+        'cluster',
+        'create',
+        '--name',
+        'dev',
+        '--node-image',
+        'kindest/node:v1.34.11',
+      ],
+    );
   });
 
   it('locates cluster-shim under the install root', () => {
@@ -96,6 +117,7 @@ describe('cluster', () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'kubeconfigs-test-'));
     const calls: string[][] = [];
     const cli = {
+      listContainers: async () => [],
       run: async (args: string[]) => {
         calls.push(args);
         await writeFile(args[args.length - 1], 'apiVersion: v1\n');
@@ -133,6 +155,7 @@ describe('cluster', () => {
   it('retries a kubeconfig that could not be written', async () => {
     let attempts = 0;
     const cli = {
+      listContainers: async () => [],
       run: async () => {
         attempts++;
         if (attempts === 1) {
@@ -145,5 +168,58 @@ describe('cluster', () => {
     await assert.rejects(kubeconfigs.target('dev'));
     await kubeconfigs.target('dev');
     assert.strictEqual(attempts, 2);
+  });
+
+  it('writes a known container cluster kubeconfig without listing containers', async () => {
+    const calls: string[][] = [];
+    const cli = {
+      listContainers: async () => {
+        throw new Error('listing not expected');
+      },
+      run: async (args: string[]) => {
+        calls.push(args);
+        return '';
+      },
+    } as unknown as ContainerCli;
+    const kubeconfigs = new ClusterKubeconfigs(cli, '/nonexistent');
+    kubeconfigs.kindOf = () => 'container';
+    await kubeconfigs.target('dev');
+    assert.deepStrictEqual(
+      calls.map(args => args.slice(0, 2)),
+      [['cluster', 'write-config']],
+    );
+  });
+
+  it('writes a restartable cluster kubeconfig from its control plane', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'kubeconfigs-test-'));
+    const calls: string[][] = [];
+    const controlPlane = {
+      id: 'dev-control-plane',
+      labels: {
+        [CLUSTER_LABEL]: 'dev',
+        [ROLE_LABEL]: 'control-plane',
+        [ENDPOINT_LABEL]: '192.168.64.1:6550',
+      },
+    };
+    const cli = {
+      listContainers: async () => [controlPlane],
+      run: async (args: string[]) => {
+        calls.push(args);
+        return 'clusters:\n- cluster:\n    server: https://dev-api:6550\n  name: kubernetes\n';
+      },
+    } as unknown as ContainerCli;
+    try {
+      const kubeconfigs = new ClusterKubeconfigs(cli, path.join(dir, 'sub'));
+      const target = await kubeconfigs.target('dev');
+      assert.deepStrictEqual(calls, [
+        ['exec', 'dev-control-plane', 'cat', '/etc/kubernetes/admin.conf'],
+      ]);
+      assert.strictEqual(
+        await readFile(target.kubeconfig, 'utf8'),
+        'clusters:\n- cluster:\n    server: https://192.168.64.1:6550\n  name: dev\n',
+      );
+    } finally {
+      await rm(dir, {recursive: true, force: true});
+    }
   });
 });

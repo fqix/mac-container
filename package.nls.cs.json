@@ -113,6 +113,8 @@
   "welcome.noClusters": "Žádné clustery Kubernetes. Každý uzel clusteru je kontejner; jeho kontext se zapíše do vašeho kubeconfig.\n[Vytvořit cluster](command:appleContainer.cluster.create)",
   "command.cluster.create": "Vytvořit cluster Kubernetes...",
   "command.cluster.switch": "Přepnout cluster...",
+  "command.cluster.start": "Spustit cluster",
+  "command.cluster.stop": "Zastavit cluster",
   "command.cluster.delete": "Odstranit cluster...",
   "command.cluster.writeConfig": "Zapsat kubeconfig...",
   "command.cluster.copyContext": "Kopírovat název kontextu",
