@@ -138,5 +138,9 @@
   "command.k8s.delete": "삭제...",
   "command.kubectl.download": "kubectl 다운로드",
   "config.kubectlPath": "클러스터를 탐색할 때 사용하는 `kubectl`의 경로입니다. 비워 두면 `PATH`, `/opt/homebrew/bin`, `/usr/local/bin`에서 찾고, 없으면 확인을 거쳐 확장이 dl.k8s.io에서 다운로드한 kubectl을 사용합니다.",
-  "taskDefinition.id": "Apple Container 작업(풀, 빌드, 개발 컨테이너 등)의 한 번의 실행을 식별합니다. 이 작업은 확장이 직접 만듭니다."
+  "taskDefinition.id": "Apple Container 작업(풀, 빌드, 개발 컨테이너 등)의 한 번의 실행을 식별합니다. 이 작업은 확장이 직접 만듭니다.",
+  "command.container.openFolder": "탐색기에서 폴더 열기...",
+  "command.containerFile.openFolder": "탐색기에서 열기",
+  "command.containerFile.upload": "여기에 파일 업로드...",
+  "command.containerFile.download": "다운로드..."
 }

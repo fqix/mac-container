@@ -138,5 +138,9 @@
   "command.k8s.delete": "Odstranit...",
   "command.kubectl.download": "Stáhnout kubectl",
   "config.kubectlPath": "Cesta ke `kubectl` pro procházení clusterů. Prázdné ho hledá v `PATH`, `/opt/homebrew/bin` a `/usr/local/bin`, jinak po potvrzení použije kubectl, který rozšíření stáhlo z dl.k8s.io.",
-  "taskDefinition.id": "Identifikuje jedno spuštění úlohy Apple Container (získání, sestavení, vývojový kontejner, ...); tyto úlohy vytváří rozšíření samo."
+  "taskDefinition.id": "Identifikuje jedno spuštění úlohy Apple Container (získání, sestavení, vývojový kontejner, ...); tyto úlohy vytváří rozšíření samo.",
+  "command.container.openFolder": "Otevřít složku v Průzkumníkovi...",
+  "command.containerFile.openFolder": "Otevřít v Průzkumníkovi",
+  "command.containerFile.upload": "Nahrát soubory sem...",
+  "command.containerFile.download": "Stáhnout..."
 }

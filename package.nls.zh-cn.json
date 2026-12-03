@@ -138,5 +138,9 @@
   "command.k8s.delete": "删除...",
   "command.kubectl.download": "下载 kubectl",
   "config.kubectlPath": "浏览集群使用的 `kubectl` 路径。留空则依次从 `PATH`、`/opt/homebrew/bin`、`/usr/local/bin` 查找，找不到时在询问后使用扩展从 dl.k8s.io 下载的 kubectl。",
-  "taskDefinition.id": "标识 Apple Container 任务（拉取、构建、开发容器等）的一次运行；这些任务由插件自己创建。"
+  "taskDefinition.id": "标识 Apple Container 任务（拉取、构建、开发容器等）的一次运行；这些任务由插件自己创建。",
+  "command.container.openFolder": "在资源管理器中打开文件夹...",
+  "command.containerFile.openFolder": "在资源管理器中打开",
+  "command.containerFile.upload": "上传文件到此处...",
+  "command.containerFile.download": "下载..."
 }

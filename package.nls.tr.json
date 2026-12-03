@@ -138,5 +138,9 @@
   "command.k8s.delete": "Sil...",
   "command.kubectl.download": "kubectl indir",
   "config.kubectlPath": "Kümelere göz atmak için kullanılan `kubectl` yolu. Boş bırakılırsa `PATH`, `/opt/homebrew/bin` ve `/usr/local/bin` içinde aranır, bulunamazsa sorulduktan sonra uzantının dl.k8s.io adresinden indirdiği kubectl kullanılır.",
-  "taskDefinition.id": "Bir Apple Container görevinin (çekme, derleme, geliştirme kapsayıcısı, ...) tek bir çalıştırmasını tanımlar; uzantı bu görevleri kendisi oluşturur."
+  "taskDefinition.id": "Bir Apple Container görevinin (çekme, derleme, geliştirme kapsayıcısı, ...) tek bir çalıştırmasını tanımlar; uzantı bu görevleri kendisi oluşturur.",
+  "command.container.openFolder": "Klasörü Gezgin'de aç...",
+  "command.containerFile.openFolder": "Gezgin'de aç",
+  "command.containerFile.upload": "Dosyaları buraya yükle...",
+  "command.containerFile.download": "İndir..."
 }

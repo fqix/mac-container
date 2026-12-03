@@ -5,9 +5,14 @@ import * as vscode from 'vscode';
 
 import type {ContainerSummary} from '../models/types';
 import {isClusterNode} from '../services/restartableCluster';
+import {containerFileUri} from '../ui/containerFileSystem';
 import {pickContainerPath} from '../ui/containerPathPicker';
 import {uniqueLocalPath} from '../utils/files';
-import type {ContainerNode} from '../views/containers';
+import type {
+  ContainerFileNode,
+  ContainerFilesNode,
+  ContainerNode,
+} from '../views/containers';
 import {CommandContext, isLocal, register, withProgress} from './common';
 
 /** workspaceState key: last container directory used per container */
@@ -142,69 +147,141 @@ export function registerFileCommands(ctx: CommandContext): void {
     },
   );
 
+  const download = async (
+    container: ContainerSummary,
+    options: DownloadOptions = {},
+  ) => {
+    const source =
+      options.source ??
+      (await pickContainerPath(cli, container.id, {
+        title: vscode.l10n.t('Download from {0}', container.id),
+        start: lastDir(container),
+        mode: 'any',
+        selectLabel: vscode.l10n.t('Download this folder'),
+      }));
+    if (!source) {
+      return;
+    }
+    await remember(container, path.posix.dirname(source));
+    const targetDirectory =
+      options.targetDirectory ??
+      (
+        await vscode.window.showOpenDialog({
+          title: vscode.l10n.t(
+            'Save {0} to',
+            path.posix.basename(source) || source,
+          ),
+          canSelectFiles: false,
+          canSelectFolders: true,
+          openLabel: vscode.l10n.t('Save Here'),
+        })
+      )?.[0];
+    if (!targetDirectory || !isLocal(targetDirectory)) {
+      return;
+    }
+    const name = path.posix.basename(source) || container.id;
+    const target = uniqueLocalPath(targetDirectory.fsPath, name, fs.existsSync);
+    await withProgress(
+      vscode.l10n.t('Downloading {0}:{1}...', container.id, source),
+      () =>
+        cli.run(['copy', `${container.id}:${source}`, target], {
+          timeoutMs: 60 * 60_000,
+        }),
+    );
+    const reveal = vscode.l10n.t('Reveal in Finder');
+    void vscode.window
+      .showInformationMessage(
+        vscode.l10n.t('Downloaded to {0}.', target),
+        reveal,
+      )
+      .then(answer => {
+        if (answer === reveal) {
+          void vscode.commands.executeCommand(
+            'revealFileInOS',
+            vscode.Uri.file(target),
+          );
+        }
+      });
+  };
+
   register(
     ctx,
     'appleContainer.container.download',
-    async (node?: ContainerNode, options: DownloadOptions = {}) => {
+    async (node?: ContainerNode, options?: DownloadOptions) => {
+      if (node) {
+        await download(node.resource, options);
+      }
+    },
+  );
+
+  /** Adds a container directory to the workspace, so the Explorer browses and edits it */
+  const addFolder = async (container: ContainerSummary, dir: string) => {
+    const uri = containerFileUri(container.id, dir);
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    if (!folders.some(f => f.uri.toString() === uri.toString())) {
+      await remember(container, dir);
+      // A single-folder window becomes an untitled multi-root workspace, which restarts the extensions
+      vscode.workspace.updateWorkspaceFolders(folders.length, 0, {
+        uri,
+        name: `${container.id}: ${dir}`,
+      });
+    }
+    await vscode.commands.executeCommand('workbench.view.explorer');
+  };
+
+  register(
+    ctx,
+    'appleContainer.container.openFolder',
+    async (node?: ContainerNode) => {
       if (!node) {
         return;
       }
       const container = node.resource;
-      const source =
-        options.source ??
-        (await pickContainerPath(cli, container.id, {
-          title: vscode.l10n.t('Download from {0}', container.id),
-          start: lastDir(container),
-          mode: 'any',
-          selectLabel: vscode.l10n.t('Download this folder'),
-        }));
-      if (!source) {
+      const dir = await pickContainerPath(cli, container.id, {
+        title: vscode.l10n.t('Open Folder of {0} in Explorer', container.id),
+        start: lastDir(container),
+        mode: 'directory',
+        selectLabel: vscode.l10n.t('Open this folder'),
+      });
+      if (dir) {
+        await addFolder(container, dir);
+      }
+    },
+  );
+
+  type FileNode = ContainerFileNode | ContainerFilesNode;
+
+  register(
+    ctx,
+    'appleContainer.containerFile.openFolder',
+    async (node?: FileNode) => {
+      if (node) {
+        await addFolder(node.container, node.path);
+      }
+    },
+  );
+
+  register(
+    ctx,
+    'appleContainer.containerFile.download',
+    async (node?: FileNode, options?: DownloadOptions) => {
+      if (node) {
+        await download(node.container, {source: node.path, ...options});
+      }
+    },
+  );
+
+  register(
+    ctx,
+    'appleContainer.containerFile.upload',
+    async (node?: FileNode, options?: UploadOptions) => {
+      if (!node) {
         return;
       }
-      await remember(container, path.posix.dirname(source));
-      const targetDirectory =
-        options.targetDirectory ??
-        (
-          await vscode.window.showOpenDialog({
-            title: vscode.l10n.t(
-              'Save {0} to',
-              path.posix.basename(source) || source,
-            ),
-            canSelectFiles: false,
-            canSelectFolders: true,
-            openLabel: vscode.l10n.t('Save Here'),
-          })
-        )?.[0];
-      if (!targetDirectory || !isLocal(targetDirectory)) {
-        return;
-      }
-      const name = path.posix.basename(source) || container.id;
-      const target = uniqueLocalPath(
-        targetDirectory.fsPath,
-        name,
-        fs.existsSync,
-      );
-      await withProgress(
-        vscode.l10n.t('Downloading {0}:{1}...', container.id, source),
-        () =>
-          cli.run(['copy', `${container.id}:${source}`, target], {
-            timeoutMs: 60 * 60_000,
-          }),
-      );
-      const reveal = vscode.l10n.t('Reveal in Finder');
-      void vscode.window
-        .showInformationMessage(
-          vscode.l10n.t('Downloaded to {0}.', target),
-          reveal,
-        )
-        .then(answer => {
-          if (answer === reveal) {
-            void vscode.commands.executeCommand(
-              'revealFileInOS',
-              vscode.Uri.file(target),
-            );
-          }
-        });
+      await upload(node.container, {destination: node.path, ...options});
+      // The upload went through `container copy`, not the file system provider
+      ctx.views.containers.clearFilesCache();
+      ctx.views.containers.refresh();
     },
   );
 }

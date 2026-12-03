@@ -7,6 +7,7 @@
 - Restartable clusters get kind's local-path storage with the default StorageClass `standard`
 - The Kubernetes view lists Custom Resources like Lens: the CustomResourceDefinitions, then the kinds they add by API group, with their Ready status and the columns `kubectl get` prints; **New Resource...** on a kind opens a manifest with its `apiVersion` and `kind`
 - **Create Kubernetes Cluster...** asks for the Kubernetes version: the default node image, the images the latest kind release lists, or a typed node image reference
+- **Files** under a running container in the Containers view browses its filesystem; files open in an editor and save back into the container. **Open Folder in Explorer...** adds a container folder to the workspace, where files can be created, renamed, deleted and dragged
 
 ## 0.13.0
 

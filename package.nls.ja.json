@@ -138,5 +138,9 @@
   "command.k8s.delete": "削除...",
   "command.kubectl.download": "kubectl をダウンロード",
   "config.kubectlPath": "クラスターの参照に使う `kubectl` のパス。空の場合は `PATH`、`/opt/homebrew/bin`、`/usr/local/bin` から探し、見つからなければ確認のうえ拡張機能が dl.k8s.io からダウンロードした kubectl を使います。",
-  "taskDefinition.id": "Apple Container のタスク (プル、ビルド、開発コンテナーなど) の 1 回の実行を識別します。これらのタスクは拡張機能自身が作成します。"
+  "taskDefinition.id": "Apple Container のタスク (プル、ビルド、開発コンテナーなど) の 1 回の実行を識別します。これらのタスクは拡張機能自身が作成します。",
+  "command.container.openFolder": "エクスプローラーでフォルダーを開く...",
+  "command.containerFile.openFolder": "エクスプローラーで開く",
+  "command.containerFile.upload": "ここにファイルをアップロード...",
+  "command.containerFile.download": "ダウンロード..."
 }
