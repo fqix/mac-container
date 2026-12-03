@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.0
 
 - The Kubernetes view gets the rest of Lens's sections: **Helm** (releases and the charts of your Helm repositories) and **Access Control** (ServiceAccounts, Roles, ClusterRoles and their bindings); Workloads adds ReplicationControllers, Config adds ResourceQuotas, LimitRanges, HorizontalPodAutoscalers, PodDisruptionBudgets, PriorityClasses, RuntimeClasses, Leases and webhook configurations, Network adds Endpoints, EndpointSlices, IngressClasses and NetworkPolicies. VerticalPodAutoscalers and admission policies are listed when the cluster serves them
 - **Edit YAML** opens an object as an editable file; saving runs `kubectl replace`, which refuses to overwrite a newer change
