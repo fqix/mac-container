@@ -34,9 +34,12 @@ import {
   writeConfig,
   writeSessionEnvironment,
 } from '../services/remoteSsh';
-import {writeConfigArgs} from '../services/cluster';
+import {isClusterUnsupported, writeConfigArgs} from '../services/cluster';
 import {machineRunArgs} from '../services/machine';
-import {isClusterNode} from '../services/restartableCluster';
+import {
+  isClusterNode,
+  restartableClusters,
+} from '../services/restartableCluster';
 import {describeError} from '../utils/i18n';
 import type {ContainerSummary, MachineSummary} from '../models/types';
 import {pickTargetPath} from '../ui/containerPathPicker';
@@ -285,9 +288,8 @@ async function writeSshConfig(ctx: CommandContext): Promise<void> {
   const state = ctx.extension.globalState;
 
   const saved = {...state.get<Record<string, SshHost>>(HOSTS_KEY, {})};
-  const containers = (await cli.listContainers()).filter(
-    c => !c.builder && !isClusterNode(c),
-  );
+  const all = await cli.listContainers();
+  const containers = all.filter(c => !c.builder && !isClusterNode(c));
   const known = new Set(containers.map(c => c.id));
   for (const key of Object.keys(saved)) {
     if (!known.has(key)) {
@@ -304,11 +306,14 @@ async function writeSshConfig(ctx: CommandContext): Promise<void> {
       },
   );
 
-  // Pods of deleted clusters go; when the clusters cannot be listed right now, every pod host is kept
-  const clusters = await cli
+  // Pods of deleted clusters go: `container cluster` ones and restartable ones (whose nodes are containers). When the
+  // former cannot be listed right now, every pod host is kept; a CLI without the cluster subcommand has none of them.
+  const official = await cli
     .listClusters()
-    .then(list => new Set(list.map(c => c.name)))
-    .catch(() => undefined);
+    .catch(error => (isClusterUnsupported(error) ? [] : undefined));
+  const clusters =
+    official &&
+    new Set([...official, ...restartableClusters(all)].map(c => c.name));
   const pods = Object.values(
     state.get<Record<string, PodHost>>(POD_HOSTS_KEY, {}),
   )

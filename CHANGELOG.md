@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The Kubernetes view gets the rest of Lens's sections: **Helm** (releases and the charts of your Helm repositories) and **Access Control** (ServiceAccounts, Roles, ClusterRoles and their bindings); Workloads adds ReplicationControllers, Config adds ResourceQuotas, LimitRanges, HorizontalPodAutoscalers, PodDisruptionBudgets, PriorityClasses, RuntimeClasses, Leases and webhook configurations, Network adds Endpoints, EndpointSlices, IngressClasses and NetworkPolicies. VerticalPodAutoscalers and admission policies are listed when the cluster serves them
+- **Edit YAML** opens an object as an editable file; saving runs `kubectl replace`, which refuses to overwrite a newer change
+- Helm releases: **View Values**, **View Manifest**, **View Notes**, **View History**, **Upgrade...** (pick a chart version, edit the values), **Roll Back...** and **Uninstall...**; charts: **Install...** with editable values; **Add Helm Repository...**, **Update Helm Repositories** and **Remove Repository...**. Uses the `helm` on `PATH` or `appleContainer.helmPath`
+- **Forward Port...** on pods and services runs `kubectl port-forward`; the forwards are listed under Network > Port Forwarding, where they open in the browser or stop
+- Nodes: **Cordon**, **Uncordon** and **Drain...**; CronJobs: **Trigger...**, **Suspend** and **Resume**; Jobs: **Suspend** and **Resume**; pods: **Attach** and **View Previous Logs**; **View Logs** on Deployments, StatefulSets, DaemonSets, ReplicaSets and Jobs follows the logs of all their pods; ServiceAccounts: **Create Kubeconfig...** with a token of the chosen lifetime
+- Fix **Open in Remote-SSH** on a pod of a restartable cluster: its SSH host entry was dropped right after being written, so Remote-SSH could not resolve the host
+
 ## 0.14.0
 
 - **Create Kubernetes Cluster...** can create a restartable cluster: its nodes are containers the extension creates, so **Start Cluster** and **Stop Cluster** work, also after the Mac restarts, which `container cluster` in container 1.7.1 does not support

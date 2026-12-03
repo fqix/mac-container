@@ -2,6 +2,9 @@ import * as vscode from 'vscode';
 
 import type {ContainerCli} from '../services/cli';
 import type {ReadonlyDocumentProvider} from '../ui/documents';
+import type {PortForwards} from '../services/portForward';
+import type {HelmAccess} from '../ui/helm';
+import type {K8sFileSystem} from '../ui/k8sFileSystem';
 import type {K8sAccess} from '../ui/kubectl';
 import {showError} from '../utils/i18n';
 import type {ServiceMonitor} from '../services/state';
@@ -21,6 +24,12 @@ export interface CommandContext {
   documents: ReadonlyDocumentProvider;
   /** kubectl and the per-cluster kubeconfigs for browsing clusters */
   k8s: K8sAccess;
+  /** helm for the Helm section of a cluster */
+  helm: HelmAccess;
+  /** Running kubectl port-forward processes */
+  forwards: PortForwards;
+  /** Kubernetes objects as editable YAML files */
+  k8sFiles: K8sFileSystem;
   views: {
     containers: ContainersProvider;
     images: ImagesProvider;

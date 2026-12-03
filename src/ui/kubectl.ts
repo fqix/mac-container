@@ -36,7 +36,7 @@ async function isExecutable(file: string): Promise<boolean> {
 }
 
 /** Errors after which the cluster's kubeconfig is written again: the cluster may have been recreated */
-function isConnectionError(error: unknown): boolean {
+export function isConnectionError(error: unknown): boolean {
   return (
     error instanceof KubectlError &&
     /Unable to connect|x509|certificate|Unauthorized|connection refused/i.test(

@@ -8,6 +8,7 @@ export type K8sGroup =
   | 'storage'
   | 'namespaces'
   | 'events'
+  | 'access'
   | 'custom';
 
 export interface K8sKind {
@@ -19,6 +20,11 @@ export interface K8sKind {
   namespaced: boolean;
   /** codicon */
   icon: string;
+  /**
+   * Served only by some clusters (an add-on, or an API that is not GA in every supported Kubernetes version): listed
+   * only when `kubectl api-resources -o name` names `resource`, which is then <plural>.<group>
+   */
+  optional?: boolean;
 }
 
 export const K8S_GROUPS: K8sGroup[] = [
@@ -28,6 +34,7 @@ export const K8S_GROUPS: K8sGroup[] = [
   'storage',
   'namespaces',
   'events',
+  'access',
   'custom',
 ];
 
@@ -68,6 +75,13 @@ export const K8S_KINDS: K8sKind[] = [
     icon: 'layers',
   },
   {
+    resource: 'replicationcontrollers',
+    label: 'ReplicationControllers',
+    group: 'workloads',
+    namespaced: true,
+    icon: 'layers',
+  },
+  {
     resource: 'jobs',
     label: 'Jobs',
     group: 'workloads',
@@ -96,6 +110,109 @@ export const K8S_KINDS: K8sKind[] = [
     icon: 'key',
   },
   {
+    resource: 'resourcequotas',
+    label: 'ResourceQuotas',
+    group: 'config',
+    namespaced: true,
+    icon: 'dashboard',
+  },
+  {
+    resource: 'limitranges',
+    label: 'LimitRanges',
+    group: 'config',
+    namespaced: true,
+    icon: 'symbol-ruler',
+  },
+  {
+    resource: 'horizontalpodautoscalers',
+    label: 'HorizontalPodAutoscalers',
+    group: 'config',
+    namespaced: true,
+    icon: 'arrow-both',
+  },
+  {
+    resource: 'verticalpodautoscalers.autoscaling.k8s.io',
+    label: 'VerticalPodAutoscalers',
+    group: 'config',
+    namespaced: true,
+    icon: 'arrow-both',
+    optional: true,
+  },
+  {
+    resource: 'poddisruptionbudgets',
+    label: 'PodDisruptionBudgets',
+    group: 'config',
+    namespaced: true,
+    icon: 'shield',
+  },
+  {
+    resource: 'priorityclasses',
+    label: 'PriorityClasses',
+    group: 'config',
+    namespaced: false,
+    icon: 'list-ordered',
+  },
+  {
+    resource: 'runtimeclasses',
+    label: 'RuntimeClasses',
+    group: 'config',
+    namespaced: false,
+    icon: 'vm',
+  },
+  {
+    resource: 'leases',
+    label: 'Leases',
+    group: 'config',
+    namespaced: true,
+    icon: 'lock',
+  },
+  {
+    resource: 'mutatingwebhookconfigurations',
+    label: 'MutatingWebhookConfigurations',
+    group: 'config',
+    namespaced: false,
+    icon: 'radio-tower',
+  },
+  {
+    resource: 'validatingwebhookconfigurations',
+    label: 'ValidatingWebhookConfigurations',
+    group: 'config',
+    namespaced: false,
+    icon: 'radio-tower',
+  },
+  {
+    resource: 'validatingadmissionpolicies.admissionregistration.k8s.io',
+    label: 'ValidatingAdmissionPolicies',
+    group: 'config',
+    namespaced: false,
+    icon: 'law',
+    optional: true,
+  },
+  {
+    resource: 'validatingadmissionpolicybindings.admissionregistration.k8s.io',
+    label: 'ValidatingAdmissionPolicyBindings',
+    group: 'config',
+    namespaced: false,
+    icon: 'link',
+    optional: true,
+  },
+  {
+    resource: 'mutatingadmissionpolicies.admissionregistration.k8s.io',
+    label: 'MutatingAdmissionPolicies',
+    group: 'config',
+    namespaced: false,
+    icon: 'law',
+    optional: true,
+  },
+  {
+    resource: 'mutatingadmissionpolicybindings.admissionregistration.k8s.io',
+    label: 'MutatingAdmissionPolicyBindings',
+    group: 'config',
+    namespaced: false,
+    icon: 'link',
+    optional: true,
+  },
+  {
     resource: 'services',
     label: 'Services',
     group: 'network',
@@ -108,6 +225,34 @@ export const K8S_KINDS: K8sKind[] = [
     group: 'network',
     namespaced: true,
     icon: 'globe',
+  },
+  {
+    resource: 'endpoints',
+    label: 'Endpoints',
+    group: 'network',
+    namespaced: true,
+    icon: 'debug-disconnect',
+  },
+  {
+    resource: 'endpointslices',
+    label: 'EndpointSlices',
+    group: 'network',
+    namespaced: true,
+    icon: 'debug-disconnect',
+  },
+  {
+    resource: 'ingressclasses',
+    label: 'IngressClasses',
+    group: 'network',
+    namespaced: false,
+    icon: 'globe',
+  },
+  {
+    resource: 'networkpolicies',
+    label: 'NetworkPolicies',
+    group: 'network',
+    namespaced: true,
+    icon: 'shield',
   },
   {
     resource: 'persistentvolumeclaims',
@@ -144,6 +289,41 @@ export const K8S_KINDS: K8sKind[] = [
     namespaced: true,
     icon: 'bell',
   },
+  {
+    resource: 'serviceaccounts',
+    label: 'ServiceAccounts',
+    group: 'access',
+    namespaced: true,
+    icon: 'account',
+  },
+  {
+    resource: 'clusterroles',
+    label: 'ClusterRoles',
+    group: 'access',
+    namespaced: false,
+    icon: 'organization',
+  },
+  {
+    resource: 'roles',
+    label: 'Roles',
+    group: 'access',
+    namespaced: true,
+    icon: 'organization',
+  },
+  {
+    resource: 'clusterrolebindings',
+    label: 'ClusterRoleBindings',
+    group: 'access',
+    namespaced: false,
+    icon: 'link',
+  },
+  {
+    resource: 'rolebindings',
+    label: 'RoleBindings',
+    group: 'access',
+    namespaced: true,
+    icon: 'link',
+  },
   // The custom section lists the definitions, then the kinds they add (src/services/k8sCustom.ts)
   {
     resource: 'customresourcedefinitions',
@@ -173,6 +353,18 @@ export interface K8sItem {
   details: string[];
   /** Pods: container names, for logs and shell */
   containers?: string[];
+  /** Workloads: the label selector of their pods (kubectl -l syntax), for their logs */
+  selector?: string;
+  /** Pods: container ports; Services: service ports. For port forwarding */
+  ports?: K8sPort[];
+  /** CronJobs and Jobs: spec.suspend */
+  suspended?: boolean;
+}
+
+export interface K8sPort {
+  port: number;
+  name?: string;
+  protocol: string;
 }
 
 type Json = Record<string, any>;
@@ -232,6 +424,70 @@ function podStatus(pod: Json): Pick<K8sItem, 'status' | 'level' | 'details'> {
   };
 }
 
+/**
+ * A LabelSelector (matchLabels and matchExpressions) in `kubectl -l` syntax; undefined when it selects nothing or
+ * everything, so a workload never shows the logs of every pod
+ */
+export function labelSelector(selector: unknown): string | undefined {
+  const sel = (selector ?? {}) as Json;
+  const parts = Object.entries((sel.matchLabels ?? {}) as Json).map(
+    ([key, value]) => `${key}=${value}`,
+  );
+  for (const e of list(sel.matchExpressions)) {
+    const values = list(e.values).map(String).join(',');
+    switch (e.operator) {
+      case 'In':
+        parts.push(`${e.key} in (${values})`);
+        break;
+      case 'NotIn':
+        parts.push(`${e.key} notin (${values})`);
+        break;
+      case 'Exists':
+        parts.push(String(e.key));
+        break;
+      case 'DoesNotExist':
+        parts.push(`!${e.key}`);
+        break;
+    }
+  }
+  return parts.length ? parts.join(',') : undefined;
+}
+
+/** Container ports of a pod, without duplicates */
+function podPorts(spec: Json): K8sPort[] {
+  const ports: K8sPort[] = [];
+  for (const container of list(spec.containers)) {
+    for (const p of list(container.ports)) {
+      const port = count(p.containerPort);
+      if (port > 0 && !ports.some(q => q.port === port)) {
+        ports.push({
+          port,
+          name: p.name || undefined,
+          protocol: p.protocol ?? 'TCP',
+        });
+      }
+    }
+  }
+  return ports;
+}
+
+/** Used / hard of each resource of a ResourceQuota, e.g. `pods 3/10` */
+function quotaUsage(status: Json): string[] {
+  const hard = (status.hard ?? {}) as Json;
+  const used = (status.used ?? {}) as Json;
+  return Object.keys(hard)
+    .sort()
+    .map(key => `${key} ${used[key] ?? 0}/${hard[key]}`);
+}
+
+/** The status condition of `type` */
+function condition(obj: Json, type: string): Json | undefined {
+  return list(obj.status?.conditions).find(c => c.type === type);
+}
+
+const refName = (ref: Json | undefined) =>
+  ref?.kind ? `${ref.kind}/${ref.name ?? ''}` : undefined;
+
 function servicePorts(spec: Json): string {
   return list(spec.ports)
     .map(
@@ -252,26 +508,33 @@ function summarize(
       return {
         ...podStatus(obj),
         containers: list(spec.containers).map(c => String(c.name)),
+        ports: podPorts(spec),
       };
     case 'deployments':
       return {
         ...replicas(status.readyReplicas, spec.replicas ?? 1),
         details: [`${count(status.updatedReplicas)} up-to-date`],
+        selector: labelSelector(spec.selector),
       };
     case 'statefulsets':
-      return {
-        ...replicas(status.readyReplicas, spec.replicas ?? 1),
-        details: [],
-      };
     case 'replicasets':
       return {
         ...replicas(status.readyReplicas, spec.replicas ?? 1),
         details: [],
+        selector: labelSelector(spec.selector),
+      };
+    case 'replicationcontrollers':
+      return {
+        ...replicas(status.readyReplicas, spec.replicas ?? 1),
+        details: [],
+        // A ReplicationController's selector is a plain label map
+        selector: labelSelector({matchLabels: spec.selector}),
       };
     case 'daemonsets':
       return {
         ...replicas(status.numberReady, status.desiredNumberScheduled),
         details: [],
+        selector: labelSelector(spec.selector),
       };
     case 'jobs': {
       const failed = count(status.failed);
@@ -281,7 +544,12 @@ function summarize(
       return {
         status: `${succeeded}/${completions}`,
         level: done ? 'ok' : failed > 0 ? 'error' : 'warn',
-        details: failed ? [plural(failed, 'failure')] : [],
+        details: [
+          spec.suspend && !done ? 'Suspended' : undefined,
+          failed ? plural(failed, 'failure') : undefined,
+        ].filter((d): d is string => !!d),
+        selector: labelSelector(spec.selector),
+        suspended: !!spec.suspend,
       };
     }
     case 'cronjobs':
@@ -291,6 +559,7 @@ function summarize(
         details: spec.suspend
           ? [spec.schedule]
           : [plural(list(status.active).length, 'active job')],
+        suspended: !!spec.suspend,
       };
     case 'configmaps':
       return {
@@ -310,6 +579,13 @@ function summarize(
         status: spec.type,
         level: 'none',
         details: [spec.clusterIP, servicePorts(spec)].filter(Boolean),
+        ports: list(spec.ports)
+          .filter(p => count(p.port) > 0)
+          .map(p => ({
+            port: count(p.port),
+            name: p.name || undefined,
+            protocol: p.protocol ?? 'TCP',
+          })),
       };
     case 'ingresses':
       return {
@@ -321,6 +597,179 @@ function summarize(
             .join(', '),
         ].filter(Boolean),
       };
+    case 'endpoints': {
+      const addresses = list(obj.subsets).flatMap(subset =>
+        list(subset.addresses).flatMap(a =>
+          list(subset.ports).length
+            ? list(subset.ports).map(p => `${a.ip}:${p.port}`)
+            : [String(a.ip)],
+        ),
+      );
+      const notReady = list(obj.subsets).reduce(
+        (sum, subset) => sum + list(subset.notReadyAddresses).length,
+        0,
+      );
+      return {
+        level: 'none',
+        details: [
+          addresses.slice(0, 3).join(', ') +
+            (addresses.length > 3 ? ` +${addresses.length - 3}` : ''),
+          notReady ? `${notReady} not ready` : '',
+        ].filter(Boolean),
+      };
+    }
+    case 'endpointslices': {
+      const endpoints = list(obj.endpoints);
+      const ready = endpoints.filter(e => e.conditions?.ready !== false).length;
+      return {
+        status: obj.addressType,
+        level: 'none',
+        details: [
+          `${ready}/${endpoints.length} ready`,
+          list(obj.ports)
+            .map(p => `${p.port}/${p.protocol ?? 'TCP'}`)
+            .join(', '),
+        ].filter(Boolean),
+      };
+    }
+    case 'ingressclasses':
+      return {
+        status:
+          obj.metadata?.annotations?.[
+            'ingressclass.kubernetes.io/is-default-class'
+          ] === 'true'
+            ? 'default'
+            : undefined,
+        level: 'none',
+        details: [spec.controller].filter(Boolean),
+      };
+    case 'networkpolicies':
+      return {
+        level: 'none',
+        details: [
+          list(spec.policyTypes).join(', '),
+          labelSelector(spec.podSelector) ?? 'all pods',
+        ].filter(Boolean),
+      };
+    case 'resourcequotas':
+      return {level: 'none', details: quotaUsage(status)};
+    case 'limitranges':
+      return {
+        level: 'none',
+        details: [
+          list(spec.limits)
+            .map(l => l.type)
+            .filter(Boolean)
+            .join(', '),
+        ].filter(Boolean),
+      };
+    case 'horizontalpodautoscalers': {
+      const active = condition(obj, 'ScalingActive');
+      const able = condition(obj, 'AbleToScale');
+      return {
+        status: `${count(status.currentReplicas)}/${count(status.desiredReplicas)}`,
+        level:
+          active?.status === 'False' || able?.status === 'False'
+            ? 'warn'
+            : 'none',
+        details: [
+          refName(spec.scaleTargetRef),
+          `min ${spec.minReplicas ?? 1}`,
+          `max ${spec.maxReplicas}`,
+        ].filter((d): d is string => !!d),
+      };
+    }
+    case 'verticalpodautoscalers.autoscaling.k8s.io': {
+      const provided = condition(obj, 'RecommendationProvided');
+      return {
+        status: spec.updatePolicy?.updateMode ?? 'Auto',
+        level: provided?.status === 'True' ? 'ok' : 'warn',
+        details: [refName(spec.targetRef)].filter((d): d is string => !!d),
+      };
+    }
+    case 'poddisruptionbudgets':
+      return {
+        status: `${count(status.currentHealthy)}/${count(status.desiredHealthy)}`,
+        level:
+          count(status.currentHealthy) >= count(status.desiredHealthy)
+            ? 'ok'
+            : 'warn',
+        details: [
+          spec.minAvailable !== undefined
+            ? `min available ${spec.minAvailable}`
+            : spec.maxUnavailable !== undefined
+              ? `max unavailable ${spec.maxUnavailable}`
+              : undefined,
+          plural(count(status.disruptionsAllowed), 'allowed disruption'),
+        ].filter((d): d is string => !!d),
+      };
+    case 'priorityclasses':
+      return {
+        status: obj.globalDefault ? 'default' : undefined,
+        level: 'none',
+        details: [String(obj.value ?? 0), obj.preemptionPolicy].filter(Boolean),
+      };
+    case 'runtimeclasses':
+      return {level: 'none', details: [obj.handler].filter(Boolean)};
+    case 'leases':
+      return {
+        level: 'none',
+        details: [spec.holderIdentity].filter(Boolean),
+      };
+    case 'mutatingwebhookconfigurations':
+    case 'validatingwebhookconfigurations':
+      return {
+        level: 'none',
+        details: [plural(list(obj.webhooks).length, 'webhook')],
+      };
+    case 'validatingadmissionpolicies.admissionregistration.k8s.io':
+      return {
+        status: spec.failurePolicy,
+        level: 'none',
+        details: [plural(list(spec.validations).length, 'validation')],
+      };
+    case 'mutatingadmissionpolicies.admissionregistration.k8s.io':
+      return {
+        status: spec.failurePolicy,
+        level: 'none',
+        details: [plural(list(spec.mutations).length, 'mutation')],
+      };
+    case 'validatingadmissionpolicybindings.admissionregistration.k8s.io':
+    case 'mutatingadmissionpolicybindings.admissionregistration.k8s.io':
+      return {
+        level: 'none',
+        details: [spec.policyName, list(spec.validationActions).join(', ')]
+          .filter(Boolean)
+          .map(String),
+      };
+    case 'serviceaccounts':
+      return {level: 'none', details: []};
+    case 'clusterroles':
+    case 'roles':
+      return {
+        level: 'none',
+        details: [
+          obj.aggregationRule
+            ? 'aggregated'
+            : plural(list(obj.rules).length, 'rule'),
+        ],
+      };
+    case 'clusterrolebindings':
+    case 'rolebindings': {
+      const subjects = list(obj.subjects).map(s =>
+        s.kind === 'ServiceAccount' && s.namespace
+          ? `${s.kind}/${s.namespace}/${s.name}`
+          : `${s.kind}/${s.name}`,
+      );
+      return {
+        status: refName(obj.roleRef),
+        level: 'none',
+        details: [
+          subjects.slice(0, 2).join(', ') +
+            (subjects.length > 2 ? ` +${subjects.length - 2}` : ''),
+        ].filter(Boolean),
+      };
+    }
     case 'persistentvolumeclaims':
       return {
         status: status.phase,
@@ -461,6 +910,8 @@ export interface K8sNodeInfo {
   status: string;
   roles: string[];
   kubeletVersion?: string;
+  /** Cordoned: spec.unschedulable */
+  unschedulable: boolean;
 }
 
 export function parseK8sNodes(data: unknown): K8sNodeInfo[] {
@@ -483,6 +934,7 @@ export function parseK8sNodes(data: unknown): K8sNodeInfo[] {
       status,
       roles,
       kubeletVersion: node.status?.nodeInfo?.kubeletVersion,
+      unschedulable: !!node.spec?.unschedulable,
     };
   });
 }

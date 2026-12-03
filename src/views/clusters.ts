@@ -1,6 +1,7 @@
 // Kubernetes clusters of `container cluster` and restartable clusters (src/services/restartableCluster.ts), browsed
-// like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces, Events and Custom Resources under each cluster.
-// Cluster and node containers come from the container CLI, the rest from kubectl with an extension-owned kubeconfig.
+// like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces, Events, Helm, Access Control and Custom Resources
+// under each cluster. Cluster and node containers come from the container CLI, Helm from the helm CLI, the rest from
+// kubectl with an extension-owned kubeconfig.
 
 import * as vscode from 'vscode';
 
@@ -8,7 +9,6 @@ import type {ContainerCli} from '../services/cli';
 import {isClusterUnsupported} from '../services/cluster';
 import {listAllClusters} from '../services/restartableCluster';
 import {
-  K8S_GROUPS,
   K8S_KINDS,
   K8sGroup,
   K8sItem,
@@ -19,6 +19,16 @@ import {
   parseK8sNodes,
 } from '../services/k8s';
 import {
+  HelmChart,
+  HelmRelease,
+  HelmRepo,
+  isNoReposError,
+  parseHelmCharts,
+  parseHelmReleases,
+  parseHelmRepos,
+} from '../services/helm';
+import type {PortForward, PortForwards} from '../services/portForward';
+import {
   CustomKind,
   groupCustomKinds,
   isCustomKind,
@@ -28,6 +38,7 @@ import {
 import type {ServiceMonitor} from '../services/state';
 import type {ClusterNode, ClusterSummary} from '../models/types';
 import {describeError, relativeTime} from '../utils/i18n';
+import {HelmAccess, HelmMissingError} from '../ui/helm';
 import {K8sAccess, KubectlMissingError} from '../ui/kubectl';
 import {ResourceNode, ResourceProvider, TreeNode} from './base';
 
@@ -52,7 +63,39 @@ export interface K8sRef {
 
 export type K8sItemTreeNode = ResourceNode<K8sRef>;
 
-type Section = 'nodes' | K8sGroup;
+/** A Helm release in the tree */
+export interface HelmReleaseRef {
+  cluster: string;
+  release: HelmRelease;
+}
+
+export type HelmReleaseTreeNode = ResourceNode<HelmReleaseRef>;
+
+/** A chart of a Helm repository in the tree */
+export interface HelmChartRef {
+  cluster: string;
+  chart: HelmChart;
+}
+
+export type HelmChartTreeNode = ResourceNode<HelmChartRef>;
+
+export type PortForwardTreeNode = ResourceNode<PortForward>;
+
+type Section = 'nodes' | K8sGroup | 'helm';
+
+/** Sections of a running cluster, in Lens's order */
+const SECTIONS: Section[] = [
+  'nodes',
+  'workloads',
+  'config',
+  'network',
+  'storage',
+  'namespaces',
+  'events',
+  'helm',
+  'access',
+  'custom',
+];
 
 export class SectionNode extends vscode.TreeItem {
   constructor(
@@ -92,6 +135,54 @@ export class ApiGroupNode extends vscode.TreeItem {
   }
 }
 
+/** Releases or Charts under the Helm section */
+export class HelmFolderNode extends vscode.TreeItem {
+  constructor(
+    readonly cluster: ClusterSummary,
+    readonly folder: 'releases' | 'charts',
+  ) {
+    super(
+      folder === 'releases'
+        ? vscode.l10n.t('Releases')
+        : vscode.l10n.t('Charts'),
+      vscode.TreeItemCollapsibleState.Collapsed,
+    );
+    this.id = `cluster:${cluster.name}:helm:${folder}`;
+    this.contextValue = `helm.${folder}`;
+    this.iconPath = new vscode.ThemeIcon(
+      folder === 'releases' ? 'rocket' : 'package',
+    );
+  }
+}
+
+/** A Helm repository, holding its charts */
+export class HelmRepoNode extends vscode.TreeItem {
+  constructor(
+    readonly cluster: ClusterSummary,
+    readonly repo: HelmRepo,
+  ) {
+    super(repo.name, vscode.TreeItemCollapsibleState.Collapsed);
+    this.id = `cluster:${cluster.name}:helm:repo:${repo.name}`;
+    this.contextValue = 'helm.repo';
+    this.description = repo.url;
+    this.tooltip = repo.url;
+    this.iconPath = new vscode.ThemeIcon('repo');
+  }
+}
+
+/** Port Forwarding under Network: the forwards the extension runs for the cluster */
+export class PortForwardsNode extends vscode.TreeItem {
+  constructor(readonly cluster: ClusterSummary) {
+    super(
+      vscode.l10n.t('Port Forwarding'),
+      vscode.TreeItemCollapsibleState.Collapsed,
+    );
+    this.id = `cluster:${cluster.name}:portForwards`;
+    this.contextValue = 'k8s.portForwards';
+    this.iconPath = new vscode.ThemeIcon('plug');
+  }
+}
+
 /** An informational row, e.g. a kubectl error or the offer to download kubectl */
 class InfoNode extends vscode.TreeItem {
   constructor(message: string, icon: string, command?: vscode.Command) {
@@ -110,6 +201,8 @@ const SECTION_ICONS: Record<Section, string> = {
   storage: 'database',
   namespaces: 'symbol-namespace',
   events: 'bell',
+  helm: 'package',
+  access: 'shield',
   custom: 'symbol-class',
 };
 
@@ -129,6 +222,10 @@ function sectionLabel(section: Section): string {
       return vscode.l10n.t('Namespaces');
     case 'events':
       return vscode.l10n.t('Events');
+    case 'helm':
+      return vscode.l10n.t('Helm');
+    case 'access':
+      return vscode.l10n.t('Access Control');
     case 'custom':
       return vscode.l10n.t('Custom Resources');
   }
@@ -170,14 +267,22 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
     monitor: ServiceMonitor,
     private readonly cli: ContainerCli,
     private readonly k8s: K8sAccess,
+    private readonly helm: HelmAccess,
+    private readonly forwards: PortForwards,
     private readonly state: vscode.Memento,
   ) {
     super(monitor);
+    const onForwards = () => this.refresh();
+    forwards.on('change', onForwards);
+    this.disposeForwards = () => forwards.off('change', onForwards);
     k8s.kubeconfigs.kindOf = name =>
       this.listed.find(cluster => cluster.name === name)?.kind;
   }
 
+  private readonly disposeForwards: () => void;
+
   override dispose(): void {
+    this.disposeForwards();
     this.shownEmitter.dispose();
     super.dispose();
   }
@@ -304,9 +409,7 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
       return [];
     }
     // Without a running cluster there is no API server, only its node containers
-    const sections: Section[] = running(cluster.state)
-      ? ['nodes', ...K8S_GROUPS]
-      : ['nodes'];
+    const sections: Section[] = running(cluster.state) ? SECTIONS : ['nodes'];
     return sections.map(section => new SectionNode(cluster, section));
   }
 
@@ -344,14 +447,41 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
       if (section === 'nodes') {
         return this.nodeItems(cluster);
       }
-      const kinds = K8S_KINDS.filter(k => k.group === section);
+      if (section === 'helm') {
+        return [
+          new HelmFolderNode(cluster, 'releases'),
+          new HelmFolderNode(cluster, 'charts'),
+        ];
+      }
+      const kinds = await this.served(
+        cluster,
+        K8S_KINDS.filter(k => k.group === section),
+      );
       if (section === 'custom') {
         return this.customNodes(cluster, kinds);
       }
       // Namespaces and Events have a single kind, listed directly like Lens does
-      return kinds.length === 1
-        ? this.kindItems(cluster, kinds[0])
-        : kinds.map(kind => new KindNode(cluster, kind));
+      if (kinds.length === 1) {
+        return this.kindItems(cluster, kinds[0]);
+      }
+      const nodes: TreeNode[] = kinds.map(kind => new KindNode(cluster, kind));
+      return section === 'network'
+        ? [...nodes, new PortForwardsNode(cluster)]
+        : nodes;
+    }
+    if (element instanceof HelmFolderNode) {
+      return element.folder === 'releases'
+        ? this.releaseItems(element.cluster)
+        : this.repoNodes(element.cluster);
+    }
+    if (element instanceof HelmRepoNode) {
+      return this.chartItems(element.cluster, element.repo);
+    }
+    if (element instanceof PortForwardsNode) {
+      const forwards = this.forwards.of(element.cluster.name);
+      return forwards.length
+        ? forwards.map(forward => this.forwardItem(forward))
+        : [new InfoNode(vscode.l10n.t('None'), 'info')];
     }
     if (element instanceof ApiGroupNode) {
       return element.kinds.map(kind => new KindNode(element.cluster, kind));
@@ -360,6 +490,214 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
       return this.kindItems(element.cluster, element.kind);
     }
     return [];
+  }
+
+  /**
+   * `kinds` without the optional ones the cluster does not serve. When `kubectl api-resources` fails (it also fails
+   * when one aggregated API is down), every kind is kept and an unserved one shows its error when expanded.
+   */
+  private async served(
+    cluster: ClusterSummary,
+    kinds: K8sKind[],
+  ): Promise<K8sKind[]> {
+    if (!kinds.some(kind => kind.optional)) {
+      return kinds;
+    }
+    let names: Set<string>;
+    try {
+      names = await this.cached(
+        `${cluster.name}/api-resources`,
+        async () =>
+          new Set(
+            (await this.k8s.run(cluster.name, ['api-resources', '-o', 'name']))
+              .split('\n')
+              .map(line => line.trim())
+              .filter(Boolean),
+          ),
+      );
+    } catch {
+      return kinds;
+    }
+    return kinds.filter(kind => !kind.optional || names.has(kind.resource));
+  }
+
+  /** Releases in the selected namespace (all namespaces when none) */
+  private async releaseItems(cluster: ClusterSummary): Promise<TreeNode[]> {
+    const namespace = this.namespace;
+    try {
+      const releases = await this.cached(
+        `${cluster.name}/helm/releases/${namespace ?? '*'}`,
+        async () =>
+          parseHelmReleases(
+            await this.helm.run(cluster.name, [
+              'list',
+              // Every state but uninstalled, like Lens; helm 4 has no --all, and helm 3 lists deployed and failed
+              // releases only without a state flag
+              '--deployed',
+              '--failed',
+              '--pending',
+              '--superseded',
+              '--uninstalling',
+              ...(namespace
+                ? ['--namespace', namespace]
+                : ['--all-namespaces']),
+              '--output',
+              'json',
+            ]),
+          ),
+      );
+      if (!releases.length) {
+        return [new InfoNode(vscode.l10n.t('None'), 'info')];
+      }
+      return releases.map(release => this.releaseItem(cluster, release));
+    } catch (error) {
+      return [this.problemNode(cluster, error)];
+    }
+  }
+
+  private releaseItem(
+    cluster: ClusterSummary,
+    release: HelmRelease,
+  ): HelmReleaseTreeNode {
+    const node = new ResourceNode<HelmReleaseRef>(
+      {cluster: cluster.name, release},
+      release.name,
+    );
+    node.id = `cluster:${cluster.name}:helm:release:${release.namespace}/${release.name}`;
+    node.contextValue = 'helm.release';
+    const color = LEVEL_COLORS[release.level];
+    node.iconPath = new vscode.ThemeIcon(
+      'rocket',
+      color ? new vscode.ThemeColor(color) : undefined,
+    );
+    node.description = [
+      this.namespace ? undefined : release.namespace,
+      release.status,
+      release.chart,
+      `rev ${release.revision}`,
+      relativeTime(release.updated),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const md = new vscode.MarkdownString();
+    md.appendMarkdown('**').appendText(release.name).appendMarkdown('**\n\n');
+    const rows: [string, string | undefined][] = [
+      [vscode.l10n.t('Namespace'), release.namespace],
+      [vscode.l10n.t('Status'), release.status],
+      [vscode.l10n.t('Chart'), release.chart],
+      [vscode.l10n.t('App Version'), release.appVersion],
+      [vscode.l10n.t('Revision'), String(release.revision)],
+      [vscode.l10n.t('Updated'), relativeTime(release.updated)],
+    ];
+    for (const [k, v] of rows) {
+      if (v) {
+        md.appendMarkdown(`- ${k}: `).appendText(v).appendMarkdown('\n');
+      }
+    }
+    node.tooltip = md;
+    return node;
+  }
+
+  private async repoNodes(cluster: ClusterSummary): Promise<TreeNode[]> {
+    try {
+      const repos = await this.cached('helm/repos', async () => {
+        try {
+          return parseHelmRepos(
+            await this.helm.local(['repo', 'list', '-o', 'json']),
+          );
+        } catch (error) {
+          if (isNoReposError(error)) {
+            return [];
+          }
+          throw error;
+        }
+      });
+      if (!repos.length) {
+        return [
+          new InfoNode(
+            vscode.l10n.t('No Helm repositories. Click to add one.'),
+            'add',
+            {
+              title: vscode.l10n.t('Add Helm Repository'),
+              command: 'appleContainer.helm.addRepo',
+            },
+          ),
+        ];
+      }
+      return repos.map(repo => new HelmRepoNode(cluster, repo));
+    } catch (error) {
+      return [this.problemNode(cluster, error)];
+    }
+  }
+
+  private async chartItems(
+    cluster: ClusterSummary,
+    repo: HelmRepo,
+  ): Promise<TreeNode[]> {
+    try {
+      const charts = await this.cached(`helm/charts/${repo.name}`, async () =>
+        parseHelmCharts(
+          await this.helm.local([
+            'search',
+            'repo',
+            `${repo.name}/`,
+            '-o',
+            'json',
+          ]),
+          repo.name,
+        ),
+      );
+      if (!charts.length) {
+        // Also what a repository shows before `helm repo update` downloads its index
+        return [
+          new InfoNode(
+            vscode.l10n.t(
+              'No charts found. Click to update the Helm repositories.',
+            ),
+            'refresh',
+            {
+              title: vscode.l10n.t('Update Helm Repositories'),
+              command: 'appleContainer.helm.updateRepos',
+            },
+          ),
+        ];
+      }
+      return charts.map(chart => {
+        const node = new ResourceNode<HelmChartRef>(
+          {cluster: cluster.name, chart},
+          chart.name.slice(repo.name.length + 1),
+        );
+        node.id = `cluster:${cluster.name}:helm:chart:${chart.name}`;
+        node.contextValue = 'helm.chart';
+        node.iconPath = new vscode.ThemeIcon('package');
+        node.description = [chart.version, chart.appVersion]
+          .filter(Boolean)
+          .join(' · ');
+        node.tooltip = [chart.name, chart.description]
+          .filter(Boolean)
+          .join('\n\n');
+        return node;
+      });
+    } catch (error) {
+      return [this.problemNode(cluster, error)];
+    }
+  }
+
+  private forwardItem(forward: PortForward): PortForwardTreeNode {
+    const kind = forward.resource === 'services' ? 'svc' : 'pod';
+    const node = new ResourceNode<PortForward>(
+      forward,
+      `${kind}/${forward.name}:${forward.remotePort}`,
+    );
+    node.id = `portForward:${forward.id}`;
+    node.contextValue = 'k8s.portForward';
+    node.iconPath = new vscode.ThemeIcon(
+      'plug',
+      new vscode.ThemeColor('testing.iconPassed'),
+    );
+    node.description = `${this.namespace ? '' : `${forward.namespace} · `}localhost:${forward.localPort}`;
+    node.tooltip = `http://localhost:${forward.localPort} → ${forward.namespace}/${kind}/${forward.name}:${forward.remotePort}`;
+    return node;
   }
 
   /** The definitions, then one folder per API group of the kinds they add, like Lens's Custom Resources */
@@ -444,6 +782,19 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
   }
 
   private problemNode(cluster: ClusterSummary, error: unknown): TreeNode {
+    if (error instanceof HelmMissingError) {
+      return new InfoNode(
+        vscode.l10n.t(
+          'Helm was not found. Install it (brew install helm) or click to set its path.',
+        ),
+        'warning',
+        {
+          title: vscode.l10n.t('Settings'),
+          command: 'workbench.action.openSettings',
+          arguments: ['appleContainer.helmPath'],
+        },
+      );
+    }
     if (error instanceof KubectlMissingError) {
       return new InfoNode(
         vscode.l10n.t('kubectl was not found. Click to download it.'),
@@ -479,7 +830,8 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
         : item.name,
     );
     node.id = `cluster:${cluster.name}:${kind.resource}:${item.namespace ?? ''}/${item.name}`;
-    node.contextValue = `k8s.item.${kind.resource}`;
+    // Suspend or Resume is offered by state
+    node.contextValue = `k8s.item.${kind.resource}${item.suspended ? '.suspended' : ''}`;
     const color = LEVEL_COLORS[item.level];
     node.iconPath = new vscode.ThemeIcon(
       kind.icon,
@@ -527,10 +879,12 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
       node.name,
     );
     item.id = `cluster:${cluster.name}:node:${node.name}`;
-    // Only a running node can be exec'd into or sampled
-    item.contextValue = running(node.status)
-      ? 'clusterNode.running'
-      : 'clusterNode';
+    // Only a running node can be exec'd into or sampled; Cordon or Uncordon is offered by its Kubernetes Node
+    item.contextValue = !running(node.status)
+      ? 'clusterNode'
+      : k8s
+        ? `clusterNode.running.${k8s.unschedulable ? 'cordoned' : 'schedulable'}`
+        : 'clusterNode.running';
     const healthy = running(node.status) && (k8s ? k8s.ready : true);
     item.iconPath = new vscode.ThemeIcon(
       node.roles.includes('control-plane') ? 'server-process' : 'server',
