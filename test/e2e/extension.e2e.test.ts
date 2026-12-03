@@ -2025,16 +2025,28 @@ describe('Apple Container e2e', function () {
     }
   });
 
-  it('opens system status and disk usage documents', async () => {
+  it('opens system status and disk usage in one overview panel', async () => {
+    const overviewTabs = () =>
+      vscode.window.tabGroups.all
+        .flatMap(g => g.tabs)
+        .filter(
+          t =>
+            t.input instanceof vscode.TabInputWebview &&
+            t.input.viewType.endsWith('appleContainer.system'),
+        );
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     await vscode.commands.executeCommand('appleContainer.system.status');
-    const status = JSON.parse(
-      vscode.window.activeTextEditor!.document.getText(),
+    // The tab shows up after the command returns
+    await waitFor('System Overview panel', async () =>
+      webviewTabOpen('appleContainer.system', 'System Overview')
+        ? true
+        : undefined,
     );
-    assert.strictEqual(status.status, 'running');
-
+    // Disk usage is the same panel, revealed rather than opened twice
     await vscode.commands.executeCommand('appleContainer.system.df');
-    const df = JSON.parse(vscode.window.activeTextEditor!.document.getText());
-    assert.ok('images' in df && 'containers' in df && 'volumes' in df);
+    // A second panel's tab would also show up only after the command returns
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    assert.strictEqual(overviewTabs().length, 1);
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
   });
 
