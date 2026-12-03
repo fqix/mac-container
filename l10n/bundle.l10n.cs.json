@@ -517,5 +517,6 @@
   "The kind releases could not be read ({0}): pick the default version or type a node image reference": "Vydání kind se nepodařilo načíst ({0}): zvolte výchozí verzi nebo zadejte odkaz na image uzlu",
   "Kubernetes {0} is not supported: restartable clusters need v1.{1} or later.": "Kubernetes {0} není podporován: restartovatelné clustery vyžadují v1.{1} nebo novější.",
   "Install the local-path storage": "Nainstalovat úložiště local-path",
-  "The node image has no {0}: the cluster has no default StorageClass.": "Image uzlu neobsahuje {0}: cluster nemá výchozí StorageClass."
+  "The node image has no {0}: the cluster has no default StorageClass.": "Image uzlu neobsahuje {0}: cluster nemá výchozí StorageClass.",
+  "Custom Resources": "Vlastní prostředky"
 }

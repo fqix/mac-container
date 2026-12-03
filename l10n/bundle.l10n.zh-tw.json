@@ -517,5 +517,6 @@
   "The kind releases could not be read ({0}): pick the default version or type a node image reference": "無法讀取 kind 的發行資訊（{0}）：請選擇預設版本，或輸入節點映像參照",
   "Kubernetes {0} is not supported: restartable clusters need v1.{1} or later.": "不支援 Kubernetes {0}：可重新啟動的叢集需要 v1.{1} 或更新版本。",
   "Install the local-path storage": "安裝 local-path 儲存體",
-  "The node image has no {0}: the cluster has no default StorageClass.": "節點映像中沒有 {0}：叢集沒有預設 StorageClass。"
+  "The node image has no {0}: the cluster has no default StorageClass.": "節點映像中沒有 {0}：叢集沒有預設 StorageClass。",
+  "Custom Resources": "自訂資源"
 }

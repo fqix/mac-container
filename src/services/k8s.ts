@@ -2,7 +2,13 @@
 // dependency.
 
 export type K8sGroup =
-  'workloads' | 'config' | 'network' | 'storage' | 'namespaces' | 'events';
+  | 'workloads'
+  | 'config'
+  | 'network'
+  | 'storage'
+  | 'namespaces'
+  | 'events'
+  | 'custom';
 
 export interface K8sKind {
   /** kubectl resource name, also the id used in context values */
@@ -22,6 +28,7 @@ export const K8S_GROUPS: K8sGroup[] = [
   'storage',
   'namespaces',
   'events',
+  'custom',
 ];
 
 export const K8S_KINDS: K8sKind[] = [
@@ -136,6 +143,14 @@ export const K8S_KINDS: K8sKind[] = [
     group: 'events',
     namespaced: true,
     icon: 'bell',
+  },
+  // The custom section lists the definitions, then the kinds they add (src/services/k8sCustom.ts)
+  {
+    resource: 'customresourcedefinitions',
+    label: 'CustomResourceDefinitions',
+    group: 'custom',
+    namespaced: false,
+    icon: 'symbol-structure',
   },
 ];
 
@@ -365,10 +380,30 @@ function summarize(
         ].filter(Boolean),
       };
     }
+    case 'customresourcedefinitions': {
+      const established = list(status.conditions).find(
+        c => c.type === 'Established',
+      );
+      return {
+        status: spec.scope,
+        level: established?.status === 'True' ? 'ok' : 'warn',
+        details: [
+          spec.group,
+          list(spec.versions)
+            .filter(v => v.served)
+            .map(v => v.name)
+            .join(', '),
+        ].filter(Boolean),
+      };
+    }
     default:
       return {level: 'none', details: []};
   }
 }
+
+export type Summarizer = (
+  obj: Json,
+) => Omit<K8sItem, 'resource' | 'name' | 'namespace' | 'createdAt'>;
 
 /** When an event last happened; events are listed newest first */
 function eventTime(obj: Json): string {
@@ -381,11 +416,15 @@ function eventTime(obj: Json): string {
   );
 }
 
-/** Maps `kubectl get <resource> -o json` into tree items, sorted by namespace and name (events: newest first) */
+/**
+ * Maps `kubectl get <resource> -o json` into tree items, sorted by namespace and name (events: newest first).
+ * `summarizer` replaces the built-in status of known kinds, e.g. for custom resources.
+ */
 export function parseK8sList(
   resource: string,
   data: unknown,
   limit = 200,
+  summarizer: Summarizer = obj => summarize(resource, obj),
 ): K8sItem[] {
   const items = list((data as Json | undefined)?.items).map(obj => ({
     obj,
@@ -397,7 +436,7 @@ export function parseK8sList(
         resource === 'events'
           ? eventTime(obj) || undefined
           : obj.metadata?.creationTimestamp,
-      ...summarize(resource, obj),
+      ...summarizer(obj),
     } as K8sItem,
   }));
   if (resource === 'events') {

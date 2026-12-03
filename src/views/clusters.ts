@@ -1,6 +1,6 @@
 // Kubernetes clusters of `container cluster` and restartable clusters (src/services/restartableCluster.ts), browsed
-// like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces and Events under each cluster. Cluster and node
-// containers come from the container CLI, the rest from kubectl with an extension-owned kubeconfig.
+// like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces, Events and Custom Resources under each cluster.
+// Cluster and node containers come from the container CLI, the rest from kubectl with an extension-owned kubeconfig.
 
 import * as vscode from 'vscode';
 
@@ -18,6 +18,13 @@ import {
   parseK8sList,
   parseK8sNodes,
 } from '../services/k8s';
+import {
+  CustomKind,
+  groupCustomKinds,
+  isCustomKind,
+  parseCrds,
+  summarizeCustom,
+} from '../services/k8sCustom';
 import type {ServiceMonitor} from '../services/state';
 import type {ClusterNode, ClusterSummary} from '../models/types';
 import {describeError, relativeTime} from '../utils/i18n';
@@ -71,6 +78,20 @@ export class KindNode extends vscode.TreeItem {
   }
 }
 
+/** An API group of custom resources, e.g. trainer.kubeflow.org, holding the kinds its definitions add */
+export class ApiGroupNode extends vscode.TreeItem {
+  constructor(
+    readonly cluster: ClusterSummary,
+    readonly apiGroup: string,
+    readonly kinds: CustomKind[],
+  ) {
+    super(apiGroup, vscode.TreeItemCollapsibleState.Collapsed);
+    this.id = `cluster:${cluster.name}:apiGroup:${apiGroup}`;
+    this.contextValue = 'k8s.apiGroup';
+    this.iconPath = new vscode.ThemeIcon('symbol-namespace');
+  }
+}
+
 /** An informational row, e.g. a kubectl error or the offer to download kubectl */
 class InfoNode extends vscode.TreeItem {
   constructor(message: string, icon: string, command?: vscode.Command) {
@@ -89,6 +110,7 @@ const SECTION_ICONS: Record<Section, string> = {
   storage: 'database',
   namespaces: 'symbol-namespace',
   events: 'bell',
+  custom: 'symbol-class',
 };
 
 function sectionLabel(section: Section): string {
@@ -107,6 +129,8 @@ function sectionLabel(section: Section): string {
       return vscode.l10n.t('Namespaces');
     case 'events':
       return vscode.l10n.t('Events');
+    case 'custom':
+      return vscode.l10n.t('Custom Resources');
   }
 }
 
@@ -321,15 +345,48 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
         return this.nodeItems(cluster);
       }
       const kinds = K8S_KINDS.filter(k => k.group === section);
+      if (section === 'custom') {
+        return this.customNodes(cluster, kinds);
+      }
       // Namespaces and Events have a single kind, listed directly like Lens does
       return kinds.length === 1
         ? this.kindItems(cluster, kinds[0])
         : kinds.map(kind => new KindNode(cluster, kind));
     }
+    if (element instanceof ApiGroupNode) {
+      return element.kinds.map(kind => new KindNode(element.cluster, kind));
+    }
     if (element instanceof KindNode) {
       return this.kindItems(element.cluster, element.kind);
     }
     return [];
+  }
+
+  /** The definitions, then one folder per API group of the kinds they add, like Lens's Custom Resources */
+  private async customNodes(
+    cluster: ClusterSummary,
+    builtIn: K8sKind[],
+  ): Promise<TreeNode[]> {
+    const definitions = builtIn.map(kind => new KindNode(cluster, kind));
+    try {
+      const kinds = await this.cached(`${cluster.name}/crds`, async () =>
+        parseCrds(
+          await this.k8s.json(cluster.name, [
+            'get',
+            'customresourcedefinitions',
+          ]),
+        ),
+      );
+      return [
+        ...definitions,
+        ...groupCustomKinds(kinds).map(
+          ([apiGroup, groupKinds]) =>
+            new ApiGroupNode(cluster, apiGroup, groupKinds),
+        ),
+      ];
+    } catch (error) {
+      return [...definitions, this.problemNode(cluster, error)];
+    }
   }
 
   private async nodeItems(cluster: ClusterSummary): Promise<TreeNode[]> {
@@ -371,6 +428,10 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
           parseK8sList(
             kind.resource,
             await this.k8s.json(cluster.name, ['get', kind.resource, ...scope]),
+            undefined,
+            isCustomKind(kind)
+              ? obj => summarizeCustom(kind, obj, relativeTime)
+              : undefined,
           ),
       );
       if (!items.length) {

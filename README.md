@@ -90,7 +90,7 @@ Both ask for the Kubernetes version: the kindest/node image `container cluster` 
 ![Browsing a cluster, switching namespace and applying a new ConfigMap](docs/media/clusters.gif)
 
 - One cluster at a time, named in the title: **Switch Cluster...**, **Switch Namespace...**, and create, delete or write a cluster's kubeconfig context from the title bar.
-- Like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces and Events, with **View YAML**, **Describe** and **Delete...**; pod logs, shell and **Open in Remote-SSH**; restart and scale for workloads.
+- Like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces, Events and Custom Resources (the definitions, then their kinds by API group, with the columns `kubectl get` prints), with **View YAML**, **Describe** and **Delete...**; pod logs, shell and **Open in Remote-SSH**; restart and scale for workloads.
 - **New Resource...** opens a YAML template; **Apply to Cluster** in the editor title applies it, or any YAML file.
 - Runs `kubectl` (offered for download from dl.k8s.io when missing) with a kubeconfig the extension keeps itself; `~/.kube/config` is left alone.
 

@@ -517,5 +517,6 @@
   "The kind releases could not be read ({0}): pick the default version or type a node image reference": "Die kind-Releases konnten nicht gelesen werden ({0}): Wählen Sie die Standardversion oder geben Sie eine Knoten-Image-Referenz ein",
   "Kubernetes {0} is not supported: restartable clusters need v1.{1} or later.": "Kubernetes {0} wird nicht unterstützt: Neustartfähige Cluster benötigen v1.{1} oder neuer.",
   "Install the local-path storage": "local-path-Speicher installieren",
-  "The node image has no {0}: the cluster has no default StorageClass.": "Das Knoten-Image enthält kein {0}: Der Cluster hat keine Standard-StorageClass."
+  "The node image has no {0}: the cluster has no default StorageClass.": "Das Knoten-Image enthält kein {0}: Der Cluster hat keine Standard-StorageClass.",
+  "Custom Resources": "Benutzerdefinierte Ressourcen"
 }

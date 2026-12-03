@@ -4,6 +4,7 @@
 import * as vscode from 'vscode';
 
 import {kindOf} from '../services/k8s';
+import {customTemplate, isCustomKind} from '../services/k8sCustom';
 import {
   hasTemplate,
   k8sTemplate,
@@ -133,6 +134,12 @@ export function registerK8sCommands(ctx: CommandContext): void {
       if (!cluster) {
         return;
       }
+      const namespace = ctx.views.clusters.namespace ?? 'default';
+      // A custom kind's folder: apiVersion and kind of that kind
+      const custom =
+        node instanceof KindNode && isCustomKind(node.kind)
+          ? node.kind
+          : undefined;
       // From a kind folder (or the Namespaces section) that kind, else picked
       let resource: string | undefined =
         node instanceof KindNode
@@ -140,7 +147,7 @@ export function registerK8sCommands(ctx: CommandContext): void {
           : node instanceof SectionNode && node.section === 'namespaces'
             ? 'namespaces'
             : undefined;
-      if (!resource || !hasTemplate(resource)) {
+      if (!custom && (!resource || !hasTemplate(resource))) {
         const picked = await vscode.window.showQuickPick(
           [
             ...TEMPLATE_RESOURCES.map(r => ({
@@ -159,9 +166,10 @@ export function registerK8sCommands(ctx: CommandContext): void {
         }
         resource = picked.resource;
       }
-      const content =
-        resource && hasTemplate(resource)
-          ? k8sTemplate(resource, ctx.views.clusters.namespace ?? 'default')
+      const content = custom
+        ? customTemplate(custom, namespace)
+        : resource && hasTemplate(resource)
+          ? k8sTemplate(resource, namespace)
           : 'apiVersion: v1\nkind: \nmetadata:\n  name: \n';
       const doc = await vscode.workspace.openTextDocument({
         language: 'yaml',

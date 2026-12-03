@@ -517,5 +517,6 @@
   "The kind releases could not be read ({0}): pick the default version or type a node image reference": "kind sürümleri okunamadı ({0}): varsayılan sürümü seçin veya bir düğüm görüntüsü başvurusu yazın",
   "Kubernetes {0} is not supported: restartable clusters need v1.{1} or later.": "Kubernetes {0} desteklenmiyor: yeniden başlatılabilir kümeler v1.{1} veya sonrasını gerektirir.",
   "Install the local-path storage": "local-path depolamasını yükle",
-  "The node image has no {0}: the cluster has no default StorageClass.": "Düğüm görüntüsünde {0} yok: kümenin varsayılan StorageClass'ı yok."
+  "The node image has no {0}: the cluster has no default StorageClass.": "Düğüm görüntüsünde {0} yok: kümenin varsayılan StorageClass'ı yok.",
+  "Custom Resources": "Özel Kaynaklar"
 }

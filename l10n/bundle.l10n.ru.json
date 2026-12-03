@@ -517,5 +517,6 @@
   "The kind releases could not be read ({0}): pick the default version or type a node image reference": "Не удалось прочитать релизы kind ({0}): выберите версию по умолчанию или введите ссылку на образ узла",
   "Kubernetes {0} is not supported: restartable clusters need v1.{1} or later.": "Kubernetes {0} не поддерживается: для перезапускаемых кластеров нужна версия v1.{1} или новее.",
   "Install the local-path storage": "Установить хранилище local-path",
-  "The node image has no {0}: the cluster has no default StorageClass.": "В образе узла нет {0}: у кластера нет StorageClass по умолчанию."
+  "The node image has no {0}: the cluster has no default StorageClass.": "В образе узла нет {0}: у кластера нет StorageClass по умолчанию.",
+  "Custom Resources": "Пользовательские ресурсы"
 }

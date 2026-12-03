@@ -517,5 +517,6 @@
   "The kind releases could not be read ({0}): pick the default version or type a node image reference": "Nie można odczytać wydań kind ({0}): wybierz wersję domyślną lub wpisz odwołanie do obrazu węzła",
   "Kubernetes {0} is not supported: restartable clusters need v1.{1} or later.": "Kubernetes {0} nie jest obsługiwany: klastry z możliwością ponownego uruchamiania wymagają wersji v1.{1} lub nowszej.",
   "Install the local-path storage": "Zainstaluj magazyn local-path",
-  "The node image has no {0}: the cluster has no default StorageClass.": "Obraz węzła nie zawiera {0}: klaster nie ma domyślnej klasy StorageClass."
+  "The node image has no {0}: the cluster has no default StorageClass.": "Obraz węzła nie zawiera {0}: klaster nie ma domyślnej klasy StorageClass.",
+  "Custom Resources": "Zasoby niestandardowe"
 }

@@ -517,5 +517,6 @@
   "The kind releases could not be read ({0}): pick the default version or type a node image reference": "kind のリリース情報を読み取れません ({0}): 既定のバージョンを選ぶか、ノードイメージの参照を入力してください",
   "Kubernetes {0} is not supported: restartable clusters need v1.{1} or later.": "Kubernetes {0} はサポートされていません: 再起動可能なクラスターには v1.{1} 以降が必要です。",
   "Install the local-path storage": "local-path ストレージをインストール",
-  "The node image has no {0}: the cluster has no default StorageClass.": "ノードイメージに {0} がありません: クラスターに既定の StorageClass はありません。"
+  "The node image has no {0}: the cluster has no default StorageClass.": "ノードイメージに {0} がありません: クラスターに既定の StorageClass はありません。",
+  "Custom Resources": "カスタムリソース"
 }

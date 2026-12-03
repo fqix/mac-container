@@ -517,5 +517,6 @@
   "The kind releases could not be read ({0}): pick the default version or type a node image reference": "No se pudieron leer las versiones de kind ({0}): elija la versión predeterminada o escriba una referencia de imagen de nodo",
   "Kubernetes {0} is not supported: restartable clusters need v1.{1} or later.": "Kubernetes {0} no es compatible: los clústeres reiniciables necesitan v1.{1} o posterior.",
   "Install the local-path storage": "Instalar el almacenamiento local-path",
-  "The node image has no {0}: the cluster has no default StorageClass.": "La imagen de nodo no tiene {0}: el clúster no tiene una StorageClass predeterminada."
+  "The node image has no {0}: the cluster has no default StorageClass.": "La imagen de nodo no tiene {0}: el clúster no tiene una StorageClass predeterminada.",
+  "Custom Resources": "Recursos personalizados"
 }

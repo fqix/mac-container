@@ -90,7 +90,7 @@
 ![浏览集群、切换命名空间并应用新建的 ConfigMap](docs/media/clusters.gif)
 
 - 一次显示一个集群，名称在标题上；标题栏可 **切换集群...**、**切换命名空间...**，以及创建、删除集群或把 context 写入 kubeconfig。
-- 和 Lens 一样分为节点、工作负载、配置、网络、存储、命名空间和事件，可 **查看 YAML**、**Describe**、**删除...**；Pod 可查看日志、打开 Shell、**在 Remote-SSH 中打开**；工作负载可重启和扩缩容。
+- 和 Lens 一样分为节点、工作负载、配置、网络、存储、命名空间、事件和自定义资源（先列出 CRD，再按 API group 列出它们添加的资源类型，显示 `kubectl get` 输出的列），可 **查看 YAML**、**Describe**、**删除...**；Pod 可查看日志、打开 Shell、**在 Remote-SSH 中打开**；工作负载可重启和扩缩容。
 - **新建资源...** 打开 YAML 模板，编辑器标题栏的 **应用到集群** 应用它（或任意 YAML 文件）。
 - 通过 `kubectl` 访问（缺少时询问后从 dl.k8s.io 下载），使用扩展自己维护的 kubeconfig，不改动 `~/.kube/config`。
 

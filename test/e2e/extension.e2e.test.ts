@@ -2171,12 +2171,98 @@ describe('Apple Container e2e', function () {
         'kept',
       );
 
+      // Custom resources: a definition, then an object of its kind with its printer column, browsed with kubectl
+      // from the Mac
+      const hasKubectl = !!(await api.k8s.find());
+      if (hasKubectl) {
+        await api.cli.run([...kubectlStdin, 'apply', '-f', '-'], {
+          input: JSON.stringify({
+            apiVersion: 'apiextensions.k8s.io/v1',
+            kind: 'CustomResourceDefinition',
+            metadata: {name: 'widgets.e2e.example.com'},
+            spec: {
+              group: 'e2e.example.com',
+              names: {kind: 'Widget', plural: 'widgets'},
+              scope: 'Namespaced',
+              versions: [
+                {
+                  name: 'v1',
+                  served: true,
+                  storage: true,
+                  schema: {
+                    openAPIV3Schema: {
+                      type: 'object',
+                      'x-kubernetes-preserve-unknown-fields': true,
+                    },
+                  },
+                  additionalPrinterColumns: [
+                    {name: 'Size', type: 'integer', jsonPath: '.spec.size'},
+                  ],
+                },
+              ],
+            },
+          }),
+        });
+        await api.cli.run([
+          ...kubectl,
+          'wait',
+          '--for=condition=Established',
+          'crd/widgets.e2e.example.com',
+          '--timeout=60s',
+        ]);
+        await api.cli.run([...kubectlStdin, 'apply', '-f', '-'], {
+          input: JSON.stringify({
+            apiVersion: 'e2e.example.com/v1',
+            kind: 'Widget',
+            metadata: {name: 'w1', namespace: 'default'},
+            spec: {size: 3},
+            status: {phase: 'Running'},
+          }),
+        });
+        const view = api.views.clusters;
+        view.clearCache();
+        await show();
+        const child = async (parent: TreeNode | undefined, label: string) => {
+          const found = (await view.getChildren(parent)).find(
+            n => n.label === label,
+          );
+          assert.ok(found, `${label} not shown`);
+          return found;
+        };
+        const custom = await child(undefined, 'Custom Resources');
+        const definitions = await child(custom, 'CustomResourceDefinitions');
+        assert.ok(
+          (await view.getChildren(definitions)).some(
+            n => n.label === 'widgets.e2e.example.com',
+          ),
+        );
+        const widgets = await child(
+          await child(custom, 'e2e.example.com'),
+          'Widget',
+        );
+        const w1 = await child(widgets, 'w1');
+        assert.strictEqual(w1.contextValue, 'k8s.item.widgets.e2e.example.com');
+        assert.match(String(w1.description), /Running · Size: 3/);
+        await vscode.commands.executeCommand('appleContainer.k8s.describe', w1);
+        assert.match(
+          vscode.window.activeTextEditor?.document.getText() ?? '',
+          /Kind:\s+Widget/,
+        );
+        await vscode.commands.executeCommand(
+          'workbench.action.closeAllEditors',
+        );
+      }
+
       await show();
       confirmAll();
       await vscode.commands.executeCommand('appleContainer.cluster.delete');
       assert.ok(
         !(await api.cli.listContainers()).some(c => c.id === controlPlane),
       );
+      if (!hasKubectl) {
+        // Reported as pending rather than passed: the Custom Resources part needs kubectl on the Mac
+        this.skip();
+      }
     });
   }
 
