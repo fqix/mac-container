@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.0
 
 - **Create Kubernetes Cluster...** can create a restartable cluster: its nodes are containers the extension creates, so **Start Cluster** and **Stop Cluster** work, also after the Mac restarts, which `container cluster` in container 1.7.1 does not support
 - **Prune** in the Containers view keeps the stopped nodes of restartable clusters
