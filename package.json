@@ -547,6 +547,18 @@
         "icon": "$(arrow-swap)"
       },
       {
+        "command": "appleContainer.cluster.start",
+        "title": "%command.cluster.start%",
+        "category": "%category%",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "appleContainer.cluster.stop",
+        "title": "%command.cluster.stop%",
+        "category": "%category%",
+        "icon": "$(debug-stop)"
+      },
+      {
         "command": "appleContainer.cluster.delete",
         "title": "%command.cluster.delete%",
         "category": "%category%",
@@ -1123,6 +1135,14 @@
           "when": "!remoteName && (appleContainer.hasCluster)"
         },
         {
+          "command": "appleContainer.cluster.start",
+          "when": "!remoteName && (appleContainer.clusterKind == restartable && appleContainer.clusterState != running)"
+        },
+        {
+          "command": "appleContainer.cluster.stop",
+          "when": "!remoteName && (appleContainer.clusterKind == restartable && appleContainer.clusterState != stopped)"
+        },
+        {
           "command": "appleContainer.clusterNode.exec",
           "when": "false"
         },
@@ -1297,6 +1317,16 @@
           "command": "appleContainer.k8s.switchNamespace",
           "when": "view == appleContainer.clusters && appleContainer.hasCluster",
           "group": "navigation@1"
+        },
+        {
+          "command": "appleContainer.cluster.start",
+          "when": "view == appleContainer.clusters && appleContainer.clusterKind == restartable && appleContainer.clusterState != running",
+          "group": "navigation@2"
+        },
+        {
+          "command": "appleContainer.cluster.stop",
+          "when": "view == appleContainer.clusters && appleContainer.clusterKind == restartable && appleContainer.clusterState != stopped",
+          "group": "navigation@2"
         },
         {
           "command": "appleContainer.k8s.create",

@@ -406,6 +406,7 @@ export function parseClusters(data: unknown): ClusterSummary[] {
     });
     return {
       name: config.name ?? item.id,
+      kind: 'container' as const,
       state: status.state ?? 'unknown',
       kubernetesVersion: config.kubernetesVersion ?? undefined,
       createdAt: toIsoDate(config.creationDate),

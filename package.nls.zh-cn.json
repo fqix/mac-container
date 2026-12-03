@@ -113,6 +113,8 @@
   "welcome.noClusters": "没有 Kubernetes 集群。集群的每个节点都是一个容器，其 context 会写入你的 kubeconfig。\n[创建集群](command:appleContainer.cluster.create)",
   "command.cluster.create": "创建 Kubernetes 集群...",
   "command.cluster.switch": "切换集群...",
+  "command.cluster.start": "启动集群",
+  "command.cluster.stop": "停止集群",
   "command.cluster.delete": "删除集群...",
   "command.cluster.writeConfig": "写入 Kubeconfig...",
   "command.cluster.copyContext": "复制 Context 名称",

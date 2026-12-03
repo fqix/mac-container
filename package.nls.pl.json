@@ -113,6 +113,8 @@
   "welcome.noClusters": "Brak klastrów Kubernetes. Każdy węzeł klastra jest kontenerem; jego kontekst jest zapisywany w Twoim kubeconfig.\n[Utwórz klaster](command:appleContainer.cluster.create)",
   "command.cluster.create": "Utwórz klaster Kubernetes...",
   "command.cluster.switch": "Przełącz klaster...",
+  "command.cluster.start": "Uruchom klaster",
+  "command.cluster.stop": "Zatrzymaj klaster",
   "command.cluster.delete": "Usuń klaster...",
   "command.cluster.writeConfig": "Zapisz kubeconfig...",
   "command.cluster.copyContext": "Kopiuj nazwę kontekstu",

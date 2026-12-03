@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import type {ContainerCli} from '../services/cli';
 import {ComposeProject, groupByComposeProject} from '../services/compose';
 import type {FsEntry} from '../services/containerFs';
+import {isClusterNode} from '../services/restartableCluster';
 import {
   containerFileUri,
   type ContainerFileSystem,
@@ -298,7 +299,10 @@ export class ContainersProvider extends ResourceProvider<ContainerSummary> {
   }
 
   protected async fetch(): Promise<ContainerSummary[]> {
-    const items = await this.cli.listContainers();
+    // Nodes of restartable clusters are shown in the Kubernetes view, as the CLI hides `container cluster` nodes
+    const items = (await this.cli.listContainers()).filter(
+      c => !isClusterNode(c),
+    );
     // Running containers first, then by ID
     return items.sort(
       (a, b) =>

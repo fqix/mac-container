@@ -21,7 +21,7 @@
 ## 亮点
 
 - 🧭 **一个侧边栏** 管理容器、镜像、网络、卷、镜像仓库、container-compose 项目和 `container` 服务。
-- ☸️ **Kubernetes 集群**：像 Lens 一样浏览 `container cluster` 创建的集群。
+- ☸️ **Kubernetes 集群**：像 Lens 一样浏览 `container cluster` 创建的集群，或可停止、可启动的可重启集群。
 - 🐧 **Machine**：管理 `container machine` 创建的持久 Linux 环境，使用你在 Mac 上的用户和主目录。
 - 🖥️ **把容器、Machine 和 Pod 作为远程工作区打开**：通过 Remote-SSH 连接，不需要端口映射，也不需要常驻 SSH 服务。
 - 📦 **不依赖 Docker 的 `devcontainer.json`**，支持 features 和生命周期命令。
@@ -79,12 +79,19 @@
 
 ### Kubernetes 集群
 
-用 `container cluster`（container 1.7.1）创建的集群在 Activity Bar 上有单独的图标。
+用 `container cluster`（container 1.7.1）创建的集群和可重启集群在 Activity Bar 上有单独的图标。
+
+**创建 Kubernetes 集群...** 提供两种集群：
+
+- **可重启集群**：节点是扩展创建的容器（`<name>-control-plane`、`<name>-worker-<n>`），标题栏的 **启动集群**、**停止集群** 可用，Mac 重启后也能再启动；直接 `container start` 节点也可以。API server 只发布在默认网络的网关上（`192.168.64.1:6550` 起），局域网访问不到。和 kind 一样会安装 local-path-provisioner 和默认 StorageClass `standard`，卷保存在节点磁盘上，重启后仍在。节点不在容器视图中显示，**Prune** 会保留已停止的节点；但在终端执行 `container prune` 会把它们删掉。不支持共享镜像存储。
+- **container cluster**：即 `container cluster create`，可以共享本地镜像存储，但 container 1.7.1 无法停止和启动它。
+
+两种集群都可以选择 Kubernetes 版本：默认是 `container cluster` 使用的 kindest/node 镜像（v1.35.5），也可以选择 kind 最新版本发布说明里列出的镜像（从 GitHub Release 读取，按 digest 固定）；还可以输入其他节点镜像引用，例如 v1.31 起的更早版本。
 
 ![浏览集群、切换命名空间并应用新建的 ConfigMap](docs/media/clusters.gif)
 
 - 一次显示一个集群，名称在标题上；标题栏可 **切换集群...**、**切换命名空间...**，以及创建、删除集群或把 context 写入 kubeconfig。
-- 和 Lens 一样分为节点、工作负载、配置、网络、存储、命名空间和事件，可 **查看 YAML**、**Describe**、**删除...**；Pod 可查看日志、打开 Shell、**在 Remote-SSH 中打开**；工作负载可重启和扩缩容。
+- 和 Lens 一样分为节点、工作负载、配置、网络、存储、命名空间、事件和自定义资源（先列出 CRD，再按 API group 列出它们添加的资源类型，显示 `kubectl get` 输出的列），可 **查看 YAML**、**Describe**、**删除...**；Pod 可查看日志、打开 Shell、**在 Remote-SSH 中打开**；工作负载可重启和扩缩容。
 - **新建资源...** 打开 YAML 模板，编辑器标题栏的 **应用到集群** 应用它（或任意 YAML 文件）。
 - 通过 `kubectl` 访问（缺少时询问后从 dl.k8s.io 下载），使用扩展自己维护的 kubeconfig，不改动 `~/.kube/config`。
 

@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import {ContainerFormPanel} from '../panels/containerFormPanel';
 import {StatsPanel} from '../panels/statsPanel';
 import type {ContainerCli} from '../services/cli';
+import {pruneArgs} from '../services/restartableCluster';
 import {reclaimTargets, trimmableBytes} from '../services/systemOverview';
 import {openCliTerminal} from '../ui/terminal';
 import {describeError} from '../utils/i18n';
@@ -238,8 +239,13 @@ export function registerContainerCommands(ctx: CommandContext): void {
     ) {
       return;
     }
-    const out = await withProgress(vscode.l10n.t('Pruning containers...'), () =>
-      cli.run(['prune']),
+    const out = await withProgress(
+      vscode.l10n.t('Pruning containers...'),
+      async () => {
+        // Keeps the stopped nodes of restartable clusters
+        const args = pruneArgs(await cli.listContainers());
+        return args ? cli.run(args) : '';
+      },
     );
     showOutput(out, vscode.l10n.t('Stopped containers removed.'));
     await refresh();

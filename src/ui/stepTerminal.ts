@@ -142,6 +142,38 @@ export class StepTerminal {
     return code;
   }
 
+  /** The user closed the terminal or terminated the task; long work in step() should stop */
+  get stopped(): boolean {
+    return this.cancelled;
+  }
+
+  /**
+   * Runs `work` as one step, framed like run(): for steps that are the extension's own work (polling, several CLI
+   * calls) rather than one process. `work` can write progress with writeLine(). Rethrows its error after the failure
+   * line; throws vscode.CancellationError when the user stopped the task.
+   */
+  async step<T>(label: string, work: () => Promise<T>): Promise<T> {
+    if (this.cancelled) {
+      throw new vscode.CancellationError();
+    }
+    const started = Date.now();
+    this.writeLine(`⏳ ${label} ...`);
+    try {
+      const result = await work();
+      if (this.cancelled) {
+        throw new vscode.CancellationError();
+      }
+      this.writeLine(`✅ ${label} (${formatElapsed(Date.now() - started)})`);
+      return result;
+    } catch (error) {
+      if (this.cancelled || error instanceof vscode.CancellationError) {
+        throw new vscode.CancellationError();
+      }
+      this.writeLine(`❌ ${label} (${formatElapsed(Date.now() - started)})`);
+      throw error;
+    }
+  }
+
   /** Finishes the task; the terminal stays open with its output */
   end(succeeded: boolean): void {
     if (!this.ended) {

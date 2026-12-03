@@ -148,11 +148,19 @@ export interface ClusterNode {
 
 export interface ClusterSummary {
   name: string;
+  /**
+   * container: created by `container cluster create`, listed by `container cluster list`. restartable: nodes are
+   * plain containers created by the extension (src/services/restartableCluster.ts), which can be stopped and started.
+   */
+  kind: 'container' | 'restartable';
+  /** running, degraded (some nodes run) or stopped */
   state: string;
   kubernetesVersion?: string;
   createdAt?: string;
   sharedImageStore: boolean;
   cni?: string;
+  /** Restartable clusters: host address and port of the API server, e.g. 192.168.64.1:6550 */
+  endpoint?: string;
   nodes: ClusterNode[];
 }
 

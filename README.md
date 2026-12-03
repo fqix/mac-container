@@ -21,7 +21,7 @@
 ## Highlights
 
 - 🧭 **One sidebar** for containers, images, networks, volumes, registries, container-compose projects and the `container` service.
-- ☸️ **Kubernetes clusters** of `container cluster`, browsed like Lens.
+- ☸️ **Kubernetes clusters** of `container cluster`, or restartable ones that can be stopped and started, browsed like Lens.
 - 🐧 **Machines** of `container machine`: persistent Linux environments with your Mac user and home directory.
 - 🖥️ **Containers, machines and pods as remote workspaces** over Remote-SSH, with no published port or running SSH daemon.
 - 📦 **`devcontainer.json` without Docker**, features and lifecycle commands included.
@@ -79,12 +79,19 @@ A machine of `container machine` (container 1.7.1) is a persistent Linux environ
 
 ### Kubernetes clusters
 
-Clusters created with `container cluster` (container 1.7.1) have their own Activity Bar icon.
+Clusters created with `container cluster` (container 1.7.1) and restartable clusters have their own Activity Bar icon.
+
+**Create Kubernetes Cluster...** offers two kinds:
+
+- **Restartable cluster**: its nodes are containers the extension creates (`<name>-control-plane`, `<name>-worker-<n>`), so **Start Cluster** and **Stop Cluster** in the title bar work, also after the Mac restarts; a plain `container start` of its nodes works too. The API server is published on the default network's gateway only (`192.168.64.1:6550` and up), not on the network. Like kind, it installs local-path-provisioner with the default StorageClass `standard`; volumes live on the node's disk and survive restarts. The nodes are left out of the Containers view, and **Prune** keeps stopped ones; `container prune` in a terminal would delete them. No shared image store.
+- **container cluster**: `container cluster create`, which can share the local image store but cannot be stopped and started with container 1.7.1.
+
+Both ask for the Kubernetes version: the kindest/node image `container cluster` uses by default (v1.35.5), or one of the images the latest kind release lists (read from its GitHub release notes, pinned by digest); type another node image reference to use that, e.g. an older version from v1.31 on.
 
 ![Browsing a cluster, switching namespace and applying a new ConfigMap](docs/media/clusters.gif)
 
 - One cluster at a time, named in the title: **Switch Cluster...**, **Switch Namespace...**, and create, delete or write a cluster's kubeconfig context from the title bar.
-- Like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces and Events, with **View YAML**, **Describe** and **Delete...**; pod logs, shell and **Open in Remote-SSH**; restart and scale for workloads.
+- Like Lens: Nodes, Workloads, Config, Network, Storage, Namespaces, Events and Custom Resources (the definitions, then their kinds by API group, with the columns `kubectl get` prints), with **View YAML**, **Describe** and **Delete...**; pod logs, shell and **Open in Remote-SSH**; restart and scale for workloads.
 - **New Resource...** opens a YAML template; **Apply to Cluster** in the editor title applies it, or any YAML file.
 - Runs `kubectl` (offered for download from dl.k8s.io when missing) with a kubeconfig the extension keeps itself; `~/.kube/config` is left alone.
 

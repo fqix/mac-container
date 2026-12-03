@@ -36,6 +36,7 @@ import {
 } from '../services/remoteSsh';
 import {writeConfigArgs} from '../services/cluster';
 import {machineRunArgs} from '../services/machine';
+import {isClusterNode} from '../services/restartableCluster';
 import {describeError} from '../utils/i18n';
 import type {ContainerSummary, MachineSummary} from '../models/types';
 import {pickTargetPath} from '../ui/containerPathPicker';
@@ -229,6 +230,9 @@ export async function openPodOverSsh(
     });
   const target = podTarget(kubectl, kube, ref, alias);
   const cliPath = await ctx.cli.executable();
+  const restartable = ctx.views.clusters.clusters.some(
+    c => c.name === ref.cluster && c.kind === 'restartable',
+  );
   return openOverSsh(
     ctx,
     target,
@@ -236,22 +240,26 @@ export async function openPodOverSsh(
     {},
     async result => {
       const state = ctx.extension.globalState;
+      const podProxy = proxyCommand(
+        kubectl,
+        (argv, options) => target.exec(argv, options),
+        result.sshd,
+        POD_SSHD_ARGS,
+      );
       const host: PodHost = {
         alias: target.alias,
         hostName: `${ref.pod}.${ref.namespace}`,
         user: result.user,
-        // The kubeconfig is written again on each connection, so a cluster recreated under the same name (new
-        // certificates) still connects without browsing it first
-        proxyCommand: withPrelude(
-          cliPath,
-          writeConfigArgs(ref.cluster, kube.kubeconfig),
-          proxyCommand(
-            kubectl,
-            (argv, options) => target.exec(argv, options),
-            result.sshd,
-            POD_SSHD_ARGS,
-          ),
-        ),
+        // The kubeconfig of a `container cluster` is written again on each connection, so a cluster recreated under
+        // the same name (new certificates) still connects without browsing it first. A restartable cluster keeps its
+        // endpoint and certificates across restarts, so the kubeconfig the extension wrote stays valid.
+        proxyCommand: restartable
+          ? podProxy
+          : withPrelude(
+              cliPath,
+              writeConfigArgs(ref.cluster, kube.kubeconfig),
+              podProxy,
+            ),
         cluster: ref.cluster,
         namespace: ref.namespace,
         pod: ref.pod,
@@ -277,7 +285,9 @@ async function writeSshConfig(ctx: CommandContext): Promise<void> {
   const state = ctx.extension.globalState;
 
   const saved = {...state.get<Record<string, SshHost>>(HOSTS_KEY, {})};
-  const containers = (await cli.listContainers()).filter(c => !c.builder);
+  const containers = (await cli.listContainers()).filter(
+    c => !c.builder && !isClusterNode(c),
+  );
   const known = new Set(containers.map(c => c.id));
   for (const key of Object.keys(saved)) {
     if (!known.has(key)) {

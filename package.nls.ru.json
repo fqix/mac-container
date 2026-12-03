@@ -113,6 +113,8 @@
   "welcome.noClusters": "Нет кластеров Kubernetes. Каждый узел кластера — это контейнер; его контекст записывается в ваш kubeconfig.\n[Создать кластер](command:appleContainer.cluster.create)",
   "command.cluster.create": "Создать кластер Kubernetes...",
   "command.cluster.switch": "Сменить кластер...",
+  "command.cluster.start": "Запустить кластер",
+  "command.cluster.stop": "Остановить кластер",
   "command.cluster.delete": "Удалить кластер...",
   "command.cluster.writeConfig": "Записать kubeconfig...",
   "command.cluster.copyContext": "Копировать имя контекста",
