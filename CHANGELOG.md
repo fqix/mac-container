@@ -7,6 +7,7 @@
 - Helm releases: **View Values**, **View Manifest**, **View Notes**, **View History**, **Upgrade...** (pick a chart version, edit the values), **Roll Back...** and **Uninstall...**; charts: **Install...** with editable values; **Add Helm Repository...**, **Update Helm Repositories** and **Remove Repository...**. Uses the `helm` on `PATH` or `appleContainer.helmPath`
 - **Forward Port...** on pods and services runs `kubectl port-forward`; the forwards are listed under Network > Port Forwarding, where they open in the browser or stop
 - Nodes: **Cordon**, **Uncordon** and **Drain...**; CronJobs: **Trigger...**, **Suspend** and **Resume**; Jobs: **Suspend** and **Resume**; pods: **Attach** and **View Previous Logs**; **View Logs** on Deployments, StatefulSets, DaemonSets, ReplicaSets and Jobs follows the logs of all their pods; ServiceAccounts: **Create Kubeconfig...** with a token of the chosen lifetime
+- Fix **Open in Remote-SSH** on a pod of a restartable cluster: its SSH host entry was dropped right after being written, so Remote-SSH could not resolve the host
 
 ## 0.14.0
 
