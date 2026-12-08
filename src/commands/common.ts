@@ -6,6 +6,7 @@ import type {PortForwards} from '../services/portForward';
 import type {HelmAccess} from '../ui/helm';
 import type {K8sFileSystem} from '../ui/k8sFileSystem';
 import type {K8sAccess} from '../ui/kubectl';
+import type {VolumeFileSystem} from '../ui/volumeFileSystem';
 import {showError} from '../utils/i18n';
 import type {ServiceMonitor} from '../services/state';
 import type {ResourceNode} from '../views/base';
@@ -30,6 +31,8 @@ export interface CommandContext {
   forwards: PortForwards;
   /** Kubernetes objects as editable YAML files */
   k8sFiles: K8sFileSystem;
+  /** Named volumes as editable files and folders */
+  volumeFiles: VolumeFileSystem;
   views: {
     containers: ContainersProvider;
     images: ImagesProvider;

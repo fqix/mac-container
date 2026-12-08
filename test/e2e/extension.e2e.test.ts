@@ -53,6 +53,11 @@ const names = {
   } as Record<string, string>,
   ipgrab: `e2e-ipgrab-${suffix}`,
   pushed: `localhost:15095/e2e/ubuntu:${suffix}`,
+  commitContainer: `e2e-commit-${suffix}`,
+  committedImage: `e2e-committed-${suffix}:v1`,
+  volumeFs: `e2e-VolFs-${suffix}`,
+  volumeRestore: `e2e-volrestore-${suffix}`,
+  volumeApp: `e2e-volapp-${suffix}`,
 };
 
 /** Containers named by the extension, removed in the after hook if a test fails half way */
@@ -305,9 +310,19 @@ describe('Apple Container e2e', function () {
         `${names.project}-web`,
         `${names.project}-worker`,
         names.edit,
+        names.commitContainer,
+        names.volumeApp,
       ])
       .catch(ignore);
-    await api?.cli.run(['volume', 'delete', names.editVolume]).catch(ignore);
+    await api?.cli
+      .run([
+        'volume',
+        'delete',
+        names.editVolume,
+        names.volumeFs,
+        names.volumeRestore,
+      ])
+      .catch(ignore);
     const snapshots = (await api?.cli.listImages().catch(() => [])) ?? [];
     for (const image of snapshots.filter(i =>
       i.reference.includes(`${names.edit}-snapshot`),
@@ -317,7 +332,7 @@ describe('Apple Container e2e', function () {
     await api?.cli.run(['volume', 'delete', names.volume]).catch(ignore);
     await api?.cli.run(['network', 'delete', names.network]).catch(ignore);
     await api?.cli
-      .run(['image', 'delete', names.tag, names.build])
+      .run(['image', 'delete', names.tag, names.build, names.committedImage])
       .catch(ignore);
     await api?.cli.run(['image', 'delete', names.pushed]).catch(ignore);
     await api?.cli.run(['delete', '--force', names.registry]).catch(ignore);
@@ -761,6 +776,282 @@ describe('Apple Container e2e', function () {
       Promise.resolve(wfs.stat(uri('/etc/hostname'))),
       (e: vscode.FileSystemError) => e.code === 'Unavailable',
     );
+  });
+
+  it('commits a container to an image and exports its filesystem', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-commit-export-'));
+    try {
+      await api.cli.run(
+        [
+          'run',
+          '--detach',
+          '--name',
+          names.commitContainer,
+          IMAGE,
+          'sh',
+          '-c',
+          'printf committed-ok > /e2e-committed.txt && exec sleep 3600',
+        ],
+        {timeoutMs: 120_000},
+      );
+      const node = await waitFor('commit container', async () =>
+        (await children(api.views.containers)).find(
+          n =>
+            n.resource.id === names.commitContainer &&
+            n.contextValue === 'container.running',
+        ),
+      );
+      await waitFor('marker file', async () => {
+        const out = await api.cli
+          .run(['exec', names.commitContainer, 'cat', '/e2e-committed.txt'])
+          .catch(() => '');
+        return out.trim() === 'committed-ok' ? true : undefined;
+      });
+
+      await vscode.commands.executeCommand(
+        'appleContainer.container.commit',
+        node,
+        names.committedImage,
+      );
+      const committed = await waitFor('committed image', async () =>
+        (await children(api.views.images)).find(
+          n => n.resource.displayName === names.committedImage,
+        ),
+      );
+      const check = await api.cli.run([
+        'run',
+        '--rm',
+        '--entrypoint',
+        'cat',
+        committed.resource.reference,
+        '/e2e-committed.txt',
+      ]);
+      assert.strictEqual(check.trim(), 'committed-ok');
+
+      await api.cli.run(['stop', names.commitContainer]);
+      const archive = path.join(tmp, 'exported.tar');
+      await vscode.commands.executeCommand(
+        'appleContainer.container.export',
+        node,
+        vscode.Uri.file(archive),
+      );
+      const {stdout} = await promisify(execFile)('tar', ['-tf', archive]);
+      assert.ok(
+        stdout
+          .split('\n')
+          .some(line => line.replace(/^\.\//, '') === 'e2e-committed.txt'),
+      );
+    } finally {
+      await api.cli
+        .run(['delete', '--force', names.commitContainer])
+        .catch(() => undefined);
+      await api.cli
+        .run(['image', 'delete', names.committedImage])
+        .catch(() => undefined);
+      fs.rmSync(tmp, {recursive: true, force: true});
+    }
+  });
+
+  it('browses, edits, uploads, downloads, backs up and restores volumes', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-volfs-'));
+    try {
+      await api.cli.run(['volume', 'create', names.volumeFs]);
+      await api.cli.run(['volume', 'create', names.volumeRestore]);
+      api.views.volumes.refresh();
+
+      const wfs = vscode.workspace.fs;
+      const uri = (vol: string, p: string) =>
+        vscode.Uri.parse(`apple-container-volume://${vol}${p}`);
+
+      // Unmounted volume: goes through a short-lived helper container hidden from the Containers view
+      await wfs.writeFile(
+        uri(names.volumeFs, '/note.txt'),
+        Buffer.from('unmounted'),
+      );
+      assert.strictEqual(
+        Buffer.from(
+          await wfs.readFile(
+            vscode.Uri.parse(
+              `apple-container-volume://${names.volumeFs.toLowerCase()}/note.txt`,
+            ),
+          ),
+        ).toString(),
+        'unmounted',
+      );
+      const visibleContainers = await children(api.views.containers);
+      assert.ok(
+        !visibleContainers.some(n => n.resource.id.startsWith('act-vol-')),
+        'volume helper container should not appear in the Containers view',
+      );
+
+      // Upload into the unmounted volume, expand it in the Volumes view, edit via editor, and download
+      const uploadedSrc = path.join(tmp, 'up.txt');
+      fs.writeFileSync(uploadedSrc, 'from-mac');
+      const volNode = await waitFor('volume node', async () =>
+        (await children(api.views.volumes)).find(
+          n => n.resource.name === names.volumeFs,
+        ),
+      );
+      await vscode.commands.executeCommand(
+        'appleContainer.volume.upload',
+        volNode,
+        {sources: [vscode.Uri.file(uploadedSrc)], destination: '/uploads'},
+      );
+      api.views.volumes.clearFilesCache();
+      const rootEntries = await api.views.volumes.getChildren(volNode);
+      const noteItem = rootEntries.find(e => e.label === 'note.txt');
+      const uploadsDir = rootEntries.find(e => e.label === 'uploads');
+      assert.ok(noteItem, 'note.txt missing in expanded volume');
+      assert.ok(uploadsDir, 'uploads folder missing in expanded volume');
+
+      const doc = await vscode.workspace.openTextDocument(
+        noteItem.command!.arguments![0] as vscode.Uri,
+      );
+      assert.strictEqual(doc.getText(), 'unmounted');
+      const edit = new vscode.WorkspaceEdit();
+      edit.insert(
+        doc.uri,
+        new vscode.Position(0, doc.getText().length),
+        '+saved',
+      );
+      await vscode.workspace.applyEdit(edit);
+      assert.ok(await doc.save());
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+
+      const uploadChildren = await api.views.volumes.getChildren(uploadsDir);
+      const upItem = uploadChildren.find(e => e.label === 'up.txt');
+      assert.ok(upItem, 'up.txt missing in uploads folder');
+      const downloadOut = path.join(tmp, 'dl');
+      fs.mkdirSync(downloadOut);
+      await vscode.commands.executeCommand(
+        'appleContainer.volumeFile.download',
+        upItem,
+        {targetDirectory: vscode.Uri.file(downloadOut)},
+      );
+      assert.strictEqual(
+        fs.readFileSync(path.join(downloadOut, 'up.txt'), 'utf8'),
+        'from-mac',
+      );
+
+      // Starting a container that mounts the volume releases the helper automatically without attachment conflict
+      const imageNode = (await children(api.views.images)).find(
+        n => n.resource.reference === IMAGE,
+      )!;
+      await vscode.commands.executeCommand(
+        'appleContainer.image.run',
+        imageNode,
+        {
+          name: names.volumeApp,
+          command: 'sleep 3600',
+          settings: {
+            mounts: [
+              {
+                kind: 'volume',
+                source: names.volumeFs,
+                destination: '/data',
+                readOnly: false,
+              },
+            ],
+          },
+        },
+      );
+      await waitFor('volumeApp running', async () =>
+        (await children(api.views.containers)).find(
+          n =>
+            n.resource.id === names.volumeApp &&
+            n.contextValue === 'container.running',
+        ),
+      );
+
+      // Mounted volume: edits go directly through the running container
+      await wfs.writeFile(
+        uri(names.volumeFs, '/live.txt'),
+        Buffer.from('in-running'),
+      );
+      assert.strictEqual(
+        (
+          await api.cli.run(['exec', names.volumeApp, 'cat', '/data/live.txt'])
+        ).trim(),
+        'in-running',
+      );
+
+      // Export compressed backup and restore into a second volume (merge, then replace)
+      const archive = path.join(tmp, 'vol-backup.tar.gz');
+      await vscode.commands.executeCommand(
+        'appleContainer.volume.export',
+        volNode,
+        vscode.Uri.file(archive),
+      );
+      assert.ok(fs.existsSync(archive));
+
+      const restoreNode = await waitFor('restore volume node', async () =>
+        (await children(api.views.volumes)).find(
+          n => n.resource.name === names.volumeRestore,
+        ),
+      );
+      await wfs.writeFile(
+        uri(names.volumeRestore, '/extra.txt'),
+        Buffer.from('keep-on-merge'),
+      );
+      await vscode.commands.executeCommand(
+        'appleContainer.volume.import',
+        restoreNode,
+        {file: vscode.Uri.file(archive), replace: false},
+      );
+      assert.strictEqual(
+        Buffer.from(
+          await wfs.readFile(uri(names.volumeRestore, '/note.txt')),
+        ).toString(),
+        'unmounted+saved',
+      );
+      assert.strictEqual(
+        Buffer.from(
+          await wfs.readFile(uri(names.volumeRestore, '/extra.txt')),
+        ).toString(),
+        'keep-on-merge',
+      );
+
+      await vscode.commands.executeCommand(
+        'appleContainer.volume.import',
+        restoreNode,
+        {file: vscode.Uri.file(archive), replace: true},
+      );
+      assert.strictEqual(
+        Buffer.from(
+          await wfs.readFile(uri(names.volumeRestore, '/live.txt')),
+        ).toString(),
+        'in-running',
+      );
+      await assert.rejects(
+        Promise.resolve(wfs.stat(uri(names.volumeRestore, '/extra.txt'))),
+        (e: vscode.FileSystemError) => e.code === 'FileNotFound',
+      );
+    } finally {
+      await api.cli
+        .run(['delete', '--force', names.volumeApp])
+        .catch(() => undefined);
+      // Release any helper for volumeRestore before deleting the volumes
+      await Promise.resolve(
+        vscode.commands.executeCommand('appleContainer.refresh'),
+      ).catch(() => undefined);
+      confirmAll();
+      for (const volName of [names.volumeFs, names.volumeRestore]) {
+        const node = (await children(api.views.volumes)).find(
+          n => n.resource.name === volName,
+        );
+        if (node) {
+          await vscode.commands.executeCommand(
+            'appleContainer.volume.delete',
+            node,
+          );
+        } else {
+          await api.cli
+            .run(['volume', 'delete', volName])
+            .catch(() => undefined);
+        }
+      }
+      fs.rmSync(tmp, {recursive: true, force: true});
+    }
   });
 
   it('stops, starts, inspects and deletes a container', async () => {

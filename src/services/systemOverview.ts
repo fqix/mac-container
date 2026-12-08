@@ -1,6 +1,11 @@
 // Messages between the system overview panel and its webview. No vscode dependency.
 
-import type {ContainerSummary, DiskUsage, SystemStatus} from '../models/types';
+import {
+  type ContainerSummary,
+  type DiskUsage,
+  type SystemStatus,
+  VOLUME_HELPER_LABEL,
+} from '../models/types';
 
 export type DiskUsageKind = keyof DiskUsage;
 
@@ -37,7 +42,10 @@ export function percentOf(part: number, whole: number): number {
  */
 export function reclaimTargets(containers: ContainerSummary[]): string[] {
   return containers
-    .filter(c => c.state === 'running' && !c.builder)
+    .filter(
+      c =>
+        c.state === 'running' && !c.builder && !c.labels?.[VOLUME_HELPER_LABEL],
+    )
     .map(c => c.id);
 }
 

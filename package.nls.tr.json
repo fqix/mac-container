@@ -169,5 +169,15 @@
   "command.helm.addRepo": "Helm Deposu Ekle...",
   "command.helm.updateRepos": "Helm Depolarını Güncelle",
   "command.helm.removeRepo": "Depoyu Kaldır...",
-  "config.helmPath": "Bir kümenin Helm bölümünün kullandığı `helm` yolu. `PATH`, `/opt/homebrew/bin` ve `/usr/local/bin` içinde aramak için boş bırakın."
+  "config.helmPath": "Bir kümenin Helm bölümünün kullandığı `helm` yolu. `PATH`, `/opt/homebrew/bin` ve `/usr/local/bin` içinde aramak için boş bırakın.",
+  "command.container.commit": "Görüntü olarak kaydet...",
+  "command.container.export": "tar olarak dışarı aktar...",
+  "command.volume.openFolder": "Gezgin'de aç",
+  "command.volume.upload": "Dosyaları karşıya yükle...",
+  "command.volume.export": "Arşivi dışarı aktar...",
+  "command.volume.import": "Birim arşivini içeri aktar...",
+  "command.volumeFile.openFolder": "Gezgin'de aç",
+  "command.volumeFile.upload": "Dosyaları buraya yükle...",
+  "command.volumeFile.download": "İndir...",
+  "command.mount.openVolume": "Birimi Gezgin'de aç"
 }

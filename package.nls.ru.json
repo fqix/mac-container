@@ -169,5 +169,15 @@
   "command.helm.addRepo": "Добавить репозиторий Helm...",
   "command.helm.updateRepos": "Обновить репозитории Helm",
   "command.helm.removeRepo": "Удалить репозиторий...",
-  "config.helmPath": "Путь к `helm` для раздела Helm кластера. Оставьте пустым, чтобы искать в `PATH`, `/opt/homebrew/bin` и `/usr/local/bin`."
+  "config.helmPath": "Путь к `helm` для раздела Helm кластера. Оставьте пустым, чтобы искать в `PATH`, `/opt/homebrew/bin` и `/usr/local/bin`.",
+  "command.container.commit": "Сохранить как образ...",
+  "command.container.export": "Экспортировать в tar...",
+  "command.volume.openFolder": "Открыть в проводнике",
+  "command.volume.upload": "Отправить файлы...",
+  "command.volume.export": "Экспортировать архив...",
+  "command.volume.import": "Импортировать архив тома...",
+  "command.volumeFile.openFolder": "Открыть в проводнике",
+  "command.volumeFile.upload": "Отправить файлы сюда...",
+  "command.volumeFile.download": "Скачать...",
+  "command.mount.openVolume": "Открыть том в проводнике"
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Save as Image...** commits a running or stopped container's filesystem changes to a new image (`container commit`), and **Export to tar...** exports a container's root filesystem as a tar archive (`container export`)
+- Expand a volume in the **Volumes** view to browse, open, edit and save its files directly, or use **Open in Explorer** (also on a container's named volume mount) to add `apple-container-volume://<volume>/<path>` to the workspace; **Upload Files...** and **Download...** copy files and folders in and out. Uses a running container that already mounts the volume, or a short-lived helper container when none does
+- **Export Archive...** and **Import Volume Archive...** back up and restore volumes as `.tar.gz`, `.tgz` or `.tar` archives, merging with or replacing existing files, or creating a new volume from an archive
+
 ## 0.15.0
 
 - The Kubernetes view gets the rest of Lens's sections: **Helm** (releases and the charts of your Helm repositories) and **Access Control** (ServiceAccounts, Roles, ClusterRoles and their bindings); Workloads adds ReplicationControllers, Config adds ResourceQuotas, LimitRanges, HorizontalPodAutoscalers, PodDisruptionBudgets, PriorityClasses, RuntimeClasses, Leases and webhook configurations, Network adds Endpoints, EndpointSlices, IngressClasses and NetworkPolicies. VerticalPodAutoscalers and admission policies are listed when the cluster serves them

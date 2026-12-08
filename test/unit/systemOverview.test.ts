@@ -5,6 +5,7 @@ import {
   reclaimTargets,
   trimmableBytes,
 } from '../../src/services/systemOverview';
+import {VOLUME_HELPER_LABEL} from '../../src/services/volumeFs';
 import type {ContainerSummary, DiskUsage} from '../../src/models/types';
 
 describe('systemOverview', () => {
@@ -15,14 +16,19 @@ describe('systemOverview', () => {
     assert.strictEqual(percentOf(-1, 4), 0);
   });
 
-  it('reclaims space only in running containers, not the builder', () => {
-    const c = (id: string, state: string, builder = false) =>
-      ({id, state, builder}) as ContainerSummary;
+  it('reclaims space only in running containers, not the builder or volume helpers', () => {
+    const c = (
+      id: string,
+      state: string,
+      builder = false,
+      labels: Record<string, string> = {},
+    ) => ({id, state, builder, labels}) as ContainerSummary;
     assert.deepStrictEqual(
       reclaimTargets([
         c('web', 'running'),
         c('old', 'stopped'),
         c('buildkit', 'running', true),
+        c('act-vol-data-1', 'running', false, {[VOLUME_HELPER_LABEL]: 'data'}),
       ]),
       ['web'],
     );

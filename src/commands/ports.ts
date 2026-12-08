@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 
 import type {ListeningPortNode, MountNode, PortNode} from '../views/containers';
 import {CommandContext, register} from './common';
+import {openVolumeInExplorer} from './volumes';
 
 export function registerPortAndMountCommands(ctx: CommandContext): void {
   register(
@@ -30,6 +31,12 @@ export function registerPortAndMountCommands(ctx: CommandContext): void {
         'revealFileInOS',
         vscode.Uri.file(node.mount.source),
       );
+    }
+  });
+
+  register(ctx, 'appleContainer.mount.openVolume', async (node?: MountNode) => {
+    if (node?.mount.kind === 'volume' && node.mount.source) {
+      await openVolumeInExplorer(node.mount.source, '/');
     }
   });
 }

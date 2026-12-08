@@ -169,5 +169,15 @@
   "command.helm.addRepo": "Přidat úložiště Helm...",
   "command.helm.updateRepos": "Aktualizovat úložiště Helm",
   "command.helm.removeRepo": "Odebrat úložiště...",
-  "config.helmPath": "Cesta k `helm`, který používá sekce Helm clusteru. Ponechte prázdné, chcete-li ho hledat v `PATH`, `/opt/homebrew/bin` a `/usr/local/bin`."
+  "config.helmPath": "Cesta k `helm`, který používá sekce Helm clusteru. Ponechte prázdné, chcete-li ho hledat v `PATH`, `/opt/homebrew/bin` a `/usr/local/bin`.",
+  "command.container.commit": "Uložit jako obraz...",
+  "command.container.export": "Exportovat do tar...",
+  "command.volume.openFolder": "Otevřít v Průzkumníkovi",
+  "command.volume.upload": "Nahrát soubory...",
+  "command.volume.export": "Exportovat archiv...",
+  "command.volume.import": "Importovat archiv svazku...",
+  "command.volumeFile.openFolder": "Otevřít v Průzkumníkovi",
+  "command.volumeFile.upload": "Nahrát soubory sem...",
+  "command.volumeFile.download": "Stáhnout...",
+  "command.mount.openVolume": "Otevřít svazek v Průzkumníkovi"
 }

@@ -38,12 +38,14 @@ export class ContainerFormPanel implements vscode.Disposable {
     cli: ContainerCli,
     containerId: string,
     onChanged: () => Promise<void>,
+    releaseVolumes?: (volumes: string[]) => Promise<void>,
   ): void {
     ContainerFormPanel.show(
       extensionUri,
       cli,
       {mode: 'edit', containerId},
       onChanged,
+      releaseVolumes,
     );
   }
 
@@ -52,8 +54,15 @@ export class ContainerFormPanel implements vscode.Disposable {
     cli: ContainerCli,
     image: string,
     onChanged: () => Promise<void>,
+    releaseVolumes?: (volumes: string[]) => Promise<void>,
   ): void {
-    ContainerFormPanel.show(extensionUri, cli, {mode: 'run', image}, onChanged);
+    ContainerFormPanel.show(
+      extensionUri,
+      cli,
+      {mode: 'run', image},
+      onChanged,
+      releaseVolumes,
+    );
   }
 
   private static show(
@@ -61,6 +70,7 @@ export class ContainerFormPanel implements vscode.Disposable {
     cli: ContainerCli,
     target: Target,
     onChanged: () => Promise<void>,
+    releaseVolumes?: (volumes: string[]) => Promise<void>,
   ): void {
     const key =
       target.mode === 'edit'
@@ -73,7 +83,14 @@ export class ContainerFormPanel implements vscode.Disposable {
     }
     ContainerFormPanel.panels.set(
       key,
-      new ContainerFormPanel(extensionUri, cli, target, key, onChanged),
+      new ContainerFormPanel(
+        extensionUri,
+        cli,
+        target,
+        key,
+        onChanged,
+        releaseVolumes,
+      ),
     );
   }
 
@@ -94,6 +111,7 @@ export class ContainerFormPanel implements vscode.Disposable {
     private readonly target: Target,
     private readonly key: string,
     private readonly onChanged: () => Promise<void>,
+    private readonly releaseVolumes?: (volumes: string[]) => Promise<void>,
   ) {
     const title =
       target.mode === 'edit'
@@ -263,11 +281,13 @@ export class ContainerFormPanel implements vscode.Disposable {
           location: vscode.ProgressLocation.Notification,
           title: vscode.l10n.t('Starting container from {0}...', image),
         },
-        () =>
-          this.cli.run(
+        async () => {
+          await this.releaseVolumes?.(settingVolumes(settings));
+          await this.cli.run(
             buildRunArgs({image, name: finalName, command, settings, run}),
             {timeoutMs: 10 * 60_000},
-          ),
+          );
+        },
       );
       void vscode.window.showInformationMessage(
         vscode.l10n.t('Container {0} started.', finalName),
@@ -319,14 +339,16 @@ export class ContainerFormPanel implements vscode.Disposable {
           location: vscode.ProgressLocation.Notification,
           title: vscode.l10n.t('Recreating {0}...', containerId),
         },
-        progress =>
-          recreateContainer(
+        async progress => {
+          await this.releaseVolumes?.(settingVolumes(settings));
+          return recreateContainer(
             this.cli,
             item,
             settings,
             answer === keep,
             message => progress.report({message}),
-          ),
+          );
+        },
       );
       void vscode.window.showInformationMessage(
         vscode.l10n.t('Container {0} was recreated.', containerId),
@@ -498,6 +520,12 @@ function snapshotReference(containerId: string): string {
     .replace('T', '-')
     .slice(0, 15);
   return `${containerId.toLowerCase().replace(/[^a-z0-9_.-]/g, '-')}-snapshot:${stamp}`;
+}
+
+function settingVolumes(settings: ContainerSettings): string[] {
+  return settings.mounts
+    .filter(m => m.kind === 'volume' && m.source.trim())
+    .map(m => m.source.trim());
 }
 
 export function problemMessage(problem: SettingsProblem): string {

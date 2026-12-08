@@ -169,5 +169,15 @@
   "command.helm.addRepo": "Helm-Repository hinzufügen...",
   "command.helm.updateRepos": "Helm-Repositorys aktualisieren",
   "command.helm.removeRepo": "Repository entfernen...",
-  "config.helmPath": "Pfad zu dem `helm`, das der Helm-Bereich eines Clusters verwendet. Leer lassen, um es in `PATH`, `/opt/homebrew/bin` und `/usr/local/bin` zu suchen."
+  "config.helmPath": "Pfad zu dem `helm`, das der Helm-Bereich eines Clusters verwendet. Leer lassen, um es in `PATH`, `/opt/homebrew/bin` und `/usr/local/bin` zu suchen.",
+  "command.container.commit": "Als Image speichern...",
+  "command.container.export": "Als tar exportieren...",
+  "command.volume.openFolder": "Im Explorer öffnen",
+  "command.volume.upload": "Dateien hochladen...",
+  "command.volume.export": "Archiv exportieren...",
+  "command.volume.import": "Volume-Archiv importieren...",
+  "command.volumeFile.openFolder": "Im Explorer öffnen",
+  "command.volumeFile.upload": "Dateien hierher hochladen...",
+  "command.volumeFile.download": "Herunterladen...",
+  "command.mount.openVolume": "Volume im Explorer öffnen"
 }

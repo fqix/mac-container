@@ -27,6 +27,7 @@ export function registerComposeCommands(ctx: CommandContext): void {
       await withProgress(
         vscode.l10n.t('Starting {0}...', node?.project.name ?? ''),
         async () => {
+          await ctx.volumeFiles.release();
           // start accepts a single container only
           for (const c of stopped) {
             await cli.run(['start', c.id]);
@@ -64,6 +65,7 @@ export function registerComposeCommands(ctx: CommandContext): void {
           if (running.length) {
             await cli.run(['stop', ...running.map(c => c.id)]);
           }
+          await ctx.volumeFiles.release();
           for (const c of all) {
             await cli.run(['start', c.id]);
           }
@@ -154,6 +156,9 @@ export function registerComposeCommands(ctx: CommandContext): void {
       action,
       ...(action === 'up' ? ['--detach'] : []),
     ];
+    if (action === 'up') {
+      await ctx.volumeFiles.release();
+    }
     await runTask(
       `compose ${action}: ${vscode.workspace.asRelativePath(file)}`,
       executable,

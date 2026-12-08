@@ -169,5 +169,15 @@
   "command.helm.addRepo": "Helm リポジトリを追加...",
   "command.helm.updateRepos": "Helm リポジトリを更新",
   "command.helm.removeRepo": "リポジトリを削除...",
-  "config.helmPath": "クラスターの Helm セクションで使う `helm` のパス。空の場合は `PATH`、`/opt/homebrew/bin`、`/usr/local/bin` から探します。"
+  "config.helmPath": "クラスターの Helm セクションで使う `helm` のパス。空の場合は `PATH`、`/opt/homebrew/bin`、`/usr/local/bin` から探します。",
+  "command.container.commit": "イメージとして保存...",
+  "command.container.export": "tar にエクスポート...",
+  "command.volume.openFolder": "エクスプローラーで開く",
+  "command.volume.upload": "ファイルのアップロード...",
+  "command.volume.export": "アーカイブをエクスポート...",
+  "command.volume.import": "ボリュームアーカイブをインポート...",
+  "command.volumeFile.openFolder": "エクスプローラーで開く",
+  "command.volumeFile.upload": "ここにファイルをアップロード...",
+  "command.volumeFile.download": "ダウンロード...",
+  "command.mount.openVolume": "エクスプローラーでボリュームを開く"
 }

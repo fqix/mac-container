@@ -169,5 +169,15 @@
   "command.helm.addRepo": "Ajouter un dépôt Helm...",
   "command.helm.updateRepos": "Mettre à jour les dépôts Helm",
   "command.helm.removeRepo": "Supprimer le dépôt...",
-  "config.helmPath": "Chemin du `helm` utilisé par la section Helm d’un cluster. Laissez vide pour le chercher dans `PATH`, `/opt/homebrew/bin` et `/usr/local/bin`."
+  "config.helmPath": "Chemin du `helm` utilisé par la section Helm d’un cluster. Laissez vide pour le chercher dans `PATH`, `/opt/homebrew/bin` et `/usr/local/bin`.",
+  "command.container.commit": "Enregistrer comme image...",
+  "command.container.export": "Exporter en tar...",
+  "command.volume.openFolder": "Ouvrir dans l’Explorateur",
+  "command.volume.upload": "Téléverser des fichiers...",
+  "command.volume.export": "Exporter l’archive...",
+  "command.volume.import": "Importer une archive de volume...",
+  "command.volumeFile.openFolder": "Ouvrir dans l’Explorateur",
+  "command.volumeFile.upload": "Téléverser des fichiers ici...",
+  "command.volumeFile.download": "Télécharger...",
+  "command.mount.openVolume": "Ouvrir le volume dans l’Explorateur"
 }

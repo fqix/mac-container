@@ -1,5 +1,8 @@
 // Slim models used inside the extension, converted from container CLI JSON by parse.ts
 
+/** Label on ephemeral helper containers started to read or write an unmounted volume */
+export const VOLUME_HELPER_LABEL = 'apple-container-tools.volume-helper';
+
 export type ContainerState =
   'running' | 'stopped' | 'stopping' | 'unknown' | string;
 

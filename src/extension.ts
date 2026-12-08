@@ -28,6 +28,7 @@ import {
   CONTAINER_FS_SCHEME,
   ContainerFileSystem,
 } from './ui/containerFileSystem';
+import {VOLUME_FS_SCHEME, VolumeFileSystem} from './ui/volumeFileSystem';
 import {DOCUMENT_SCHEME, ReadonlyDocumentProvider} from './ui/documents';
 import {BuildFormPanel} from './panels/buildFormPanel';
 import {ContainerFormPanel} from './panels/containerFormPanel';
@@ -90,13 +91,15 @@ export function activate(
   const forwards = new PortForwards();
   // apple-container://<id>/<path>: the files of running containers, for the Files section and the Explorer
   const files = new ContainerFileSystem(cli);
+  // apple-container-volume://<volume>/<path>: the files of named volumes, for the Volumes view and the Explorer
+  const volumeFiles = new VolumeFileSystem(cli);
 
   const views = {
     containers: new ContainersProvider(monitor, cli, files),
     images: new ImagesProvider(monitor, cli),
     machines: new MachinesProvider(monitor, cli),
     networks: new NetworksProvider(monitor, cli),
-    volumes: new VolumesProvider(monitor, cli),
+    volumes: new VolumesProvider(monitor, cli, volumeFiles),
     registries: new RegistriesProvider(monitor, cli),
     clusters: new ClustersProvider(
       monitor,
@@ -115,9 +118,9 @@ export function activate(
   const treeViews: [vscode.TreeView<unknown>, ResourceProvider<unknown>][] =
     Object.entries(views).map(([key, provider]) => {
       const p = provider as ResourceProvider<unknown>;
-      // Containers nest compose groups, containers and their Volumes / Ports sections. The clusters view leaves its
-      // title bar to the cluster name and the switchers.
-      const showCollapseAll = key === 'containers';
+      // Containers nest compose groups, containers and their sections; Volumes expand into their files. The clusters
+      // view leaves its title bar to the cluster name and the switchers.
+      const showCollapseAll = key === 'containers' || key === 'volumes';
       return [
         vscode.window.createTreeView(`appleContainer.${key}`, {
           treeDataProvider: p,
@@ -157,6 +160,8 @@ export function activate(
     views.clusters.clearCache();
     files.clearCache();
     views.containers.clearFilesCache();
+    volumeFiles.clearCache();
+    views.volumes.clearFilesCache();
     await monitor.check();
     for (const [, provider] of treeViews) {
       provider.refresh();
@@ -176,6 +181,10 @@ export function activate(
     ),
     files,
     vscode.workspace.registerFileSystemProvider(CONTAINER_FS_SCHEME, files, {
+      isCaseSensitive: true,
+    }),
+    volumeFiles,
+    vscode.workspace.registerFileSystemProvider(VOLUME_FS_SCHEME, volumeFiles, {
       isCaseSensitive: true,
     }),
     k8sFiles,
@@ -210,6 +219,7 @@ export function activate(
     helm,
     forwards,
     k8sFiles,
+    volumeFiles,
     views,
     refreshAll,
     start,

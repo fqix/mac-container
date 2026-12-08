@@ -484,6 +484,9 @@ export async function openDevContainer(
   }
 
   async function createAndOpen(terminal: StepTerminal): Promise<boolean> {
+    // A volume is attached to one VM at a time: a helper still browsing a volume the dev container mounts would
+    // make its creation fail
+    await ctx.volumeFiles.release();
     const hostCpus = os.cpus().length;
     const cpus = requiredCpus(config.hostRequirements);
     if (cpus !== undefined && cpus > hostCpus) {
