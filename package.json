@@ -270,6 +270,18 @@
         "category": "%category%"
       },
       {
+        "command": "appleContainer.container.commit",
+        "title": "%command.container.commit%",
+        "category": "%category%",
+        "icon": "$(layers)"
+      },
+      {
+        "command": "appleContainer.container.export",
+        "title": "%command.container.export%",
+        "category": "%category%",
+        "icon": "$(save-as)"
+      },
+      {
         "command": "appleContainer.container.prune",
         "title": "%command.container.prune%",
         "category": "%category%",
@@ -469,6 +481,54 @@
         "title": "%command.volume.create%",
         "category": "%category%",
         "icon": "$(add)"
+      },
+      {
+        "command": "appleContainer.volume.openFolder",
+        "title": "%command.volume.openFolder%",
+        "category": "%category%",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "appleContainer.volume.upload",
+        "title": "%command.volume.upload%",
+        "category": "%category%",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "appleContainer.volume.export",
+        "title": "%command.volume.export%",
+        "category": "%category%",
+        "icon": "$(save-as)"
+      },
+      {
+        "command": "appleContainer.volume.import",
+        "title": "%command.volume.import%",
+        "category": "%category%",
+        "icon": "$(package)"
+      },
+      {
+        "command": "appleContainer.volumeFile.openFolder",
+        "title": "%command.volumeFile.openFolder%",
+        "category": "%category%",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "appleContainer.volumeFile.upload",
+        "title": "%command.volumeFile.upload%",
+        "category": "%category%",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "appleContainer.volumeFile.download",
+        "title": "%command.volumeFile.download%",
+        "category": "%category%",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "appleContainer.mount.openVolume",
+        "title": "%command.mount.openVolume%",
+        "category": "%category%",
+        "icon": "$(folder-opened)"
       },
       {
         "command": "appleContainer.volume.inspect",
@@ -1227,6 +1287,46 @@
           "when": "!remoteName"
         },
         {
+          "command": "appleContainer.volume.import",
+          "when": "!remoteName"
+        },
+        {
+          "command": "appleContainer.volume.openFolder",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.volume.upload",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.volume.export",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.volumeFile.openFolder",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.volumeFile.upload",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.volumeFile.download",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.mount.openVolume",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.container.commit",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.container.export",
+          "when": "false"
+        },
+        {
           "command": "appleContainer.volume.prune",
           "when": "!remoteName"
         },
@@ -1546,9 +1646,14 @@
           "group": "navigation@1"
         },
         {
-          "command": "appleContainer.volume.prune",
+          "command": "appleContainer.volume.import",
           "when": "view == appleContainer.volumes",
           "group": "navigation@2"
+        },
+        {
+          "command": "appleContainer.volume.prune",
+          "when": "view == appleContainer.volumes",
+          "group": "navigation@3"
         },
         {
           "command": "appleContainer.registry.login",
@@ -1688,6 +1793,16 @@
           "group": "3_copy@2"
         },
         {
+          "command": "appleContainer.container.commit",
+          "when": "viewItem =~ /^container\\./",
+          "group": "4_share@1"
+        },
+        {
+          "command": "appleContainer.container.export",
+          "when": "viewItem =~ /^container\\./",
+          "group": "4_share@2"
+        },
+        {
           "command": "appleContainer.container.reclaimSpace",
           "when": "viewItem =~ /^container\\.running/",
           "group": "8_disk@1"
@@ -1818,14 +1933,59 @@
           "group": "9_delete@1"
         },
         {
+          "command": "appleContainer.volume.openFolder",
+          "when": "viewItem == volume",
+          "group": "inline@1"
+        },
+        {
+          "command": "appleContainer.volume.openFolder",
+          "when": "viewItem == volume",
+          "group": "1_open@1"
+        },
+        {
+          "command": "appleContainer.volume.upload",
+          "when": "viewItem == volume",
+          "group": "2_files@1"
+        },
+        {
           "command": "appleContainer.volume.inspect",
           "when": "viewItem == volume",
           "group": "2_view@1"
         },
         {
+          "command": "appleContainer.volume.export",
+          "when": "viewItem == volume",
+          "group": "4_share@1"
+        },
+        {
+          "command": "appleContainer.volume.import",
+          "when": "viewItem == volume",
+          "group": "4_share@2"
+        },
+        {
           "command": "appleContainer.volume.delete",
           "when": "viewItem == volume",
           "group": "9_delete@1"
+        },
+        {
+          "command": "appleContainer.volumeFile.openFolder",
+          "when": "viewItem == volumeFile.directory",
+          "group": "inline"
+        },
+        {
+          "command": "appleContainer.volumeFile.openFolder",
+          "when": "viewItem == volumeFile.directory",
+          "group": "1_open@1"
+        },
+        {
+          "command": "appleContainer.volumeFile.upload",
+          "when": "viewItem == volumeFile.directory",
+          "group": "2_files@1"
+        },
+        {
+          "command": "appleContainer.volumeFile.download",
+          "when": "viewItem =~ /^volumeFile\\./",
+          "group": "2_files@2"
         },
         {
           "command": "appleContainer.registry.logout",
@@ -1910,6 +2070,16 @@
         {
           "command": "appleContainer.mount.reveal",
           "when": "viewItem == mount.bind",
+          "group": "1_open@1"
+        },
+        {
+          "command": "appleContainer.mount.openVolume",
+          "when": "viewItem == mount.volume",
+          "group": "inline@1"
+        },
+        {
+          "command": "appleContainer.mount.openVolume",
+          "when": "viewItem == mount.volume",
           "group": "1_open@1"
         },
         {
@@ -2272,6 +2442,11 @@
         {
           "command": "appleContainer.image.load",
           "when": "!remoteName && (resourceExtname == .tar)",
+          "group": "apple-container@4"
+        },
+        {
+          "command": "appleContainer.volume.import",
+          "when": "!remoteName && (resourceFilename =~ /\\.(tar|tar\\.gz|tgz)$/i)",
           "group": "apple-container@4"
         },
         {

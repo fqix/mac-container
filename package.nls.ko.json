@@ -169,5 +169,15 @@
   "command.helm.addRepo": "Helm 리포지토리 추가...",
   "command.helm.updateRepos": "Helm 리포지토리 업데이트",
   "command.helm.removeRepo": "리포지토리 제거...",
-  "config.helmPath": "클러스터의 Helm 섹션에서 사용하는 `helm` 경로입니다. 비워 두면 `PATH`, `/opt/homebrew/bin`, `/usr/local/bin`에서 찾습니다."
+  "config.helmPath": "클러스터의 Helm 섹션에서 사용하는 `helm` 경로입니다. 비워 두면 `PATH`, `/opt/homebrew/bin`, `/usr/local/bin`에서 찾습니다.",
+  "command.container.commit": "이미지로 저장...",
+  "command.container.export": "tar로 내보내기...",
+  "command.volume.openFolder": "탐색기에서 열기",
+  "command.volume.upload": "파일 업로드...",
+  "command.volume.export": "아카이브 내보내기...",
+  "command.volume.import": "볼륨 아카이브 가져오기...",
+  "command.volumeFile.openFolder": "탐색기에서 열기",
+  "command.volumeFile.upload": "여기에 파일 업로드...",
+  "command.volumeFile.download": "다운로드...",
+  "command.mount.openVolume": "탐색기에서 볼륨 열기"
 }

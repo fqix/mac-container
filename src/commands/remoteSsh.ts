@@ -40,6 +40,7 @@ import {
   isClusterNode,
   restartableClusters,
 } from '../services/restartableCluster';
+import {isVolumeHelper} from '../services/volumeFs';
 import {describeError} from '../utils/i18n';
 import type {ContainerSummary, MachineSummary} from '../models/types';
 import {pickTargetPath} from '../ui/containerPathPicker';
@@ -289,7 +290,9 @@ async function writeSshConfig(ctx: CommandContext): Promise<void> {
 
   const saved = {...state.get<Record<string, SshHost>>(HOSTS_KEY, {})};
   const all = await cli.listContainers();
-  const containers = all.filter(c => !c.builder && !isClusterNode(c));
+  const containers = all.filter(
+    c => !c.builder && !isClusterNode(c) && !isVolumeHelper(c),
+  );
   const known = new Set(containers.map(c => c.id));
   for (const key of Object.keys(saved)) {
     if (!known.has(key)) {

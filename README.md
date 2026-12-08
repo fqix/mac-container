@@ -50,7 +50,7 @@ Then open **Apple Container** in the activity bar; if the service is stopped, st
 
 ### Containers
 
-- Start, stop, restart, kill, delete and prune; **Attach Shell**, **View Logs**, **Upload Files...** / **Download...**.
+- Start, stop, restart, kill, delete and prune; **Attach Shell**, **View Logs**, **Upload Files...** / **Download...**, **Save as Image...** (`container commit`) and **Export to tar...** (`container export`).
 - Expand a container for its **Volumes** and **Ports**, including ports it listens on without publishing them.
 - **Files** of a running container: browse its filesystem in the view, click a file to edit it and save it back into the container. **Open Folder in Explorer...** adds a container folder to the workspace (`apple-container://<id>/<path>`), where you can create, rename, delete and drag files. Everything runs through `container exec` as the container's own user, in place, so edited files keep their owner and mode; the image needs `sh`, and files over 64 MB are downloaded instead.
 - **Reclaim Disk Space** gives the space of files deleted inside a running container back to the Mac (`container clean`, which trims its filesystem and writable volumes); without it the container's disk image keeps its size. **System Overview** does it for all running containers.
@@ -65,7 +65,8 @@ Then open **Apple Container** in the activity bar; if the service is stopped, st
 ### Images and more
 
 - Images: pull, tag, push, delete, prune, export / import OCI archives; **Build Image...** and **Run...** open forms. The run form can also delete the container when it stops (`--rm`) and use another init image (`--init-image`).
-- Networks (NAT or host-only, with IPv6 subnets and labels), volumes, registry logins, and the BuildKit builder.
+- Volumes: expand a volume to browse, edit and save its files, **Open in Explorer** (`apple-container-volume://<volume>/<path>`, also on a container's volume mount), upload and download files, and back up or restore `.tar.gz` / `.tar` archives (**Export Archive...** / **Import Volume Archive...**). Uses a running container that mounts the volume, or a short-lived helper container when none does.
+- Networks (NAT or host-only, with IPv6 subnets and labels), registry logins, and the BuildKit builder.
 - container-compose projects are grouped, with start, stop, delete and **Compose Up** / **Compose Down**.
 - The status bar starts or stops the service and opens the **System Overview** (versions, paths, disk usage with prune).
 

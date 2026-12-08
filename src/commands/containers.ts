@@ -1,18 +1,29 @@
+import * as os from 'os';
+import * as path from 'path';
+
 import * as vscode from 'vscode';
 
 import {ContainerFormPanel} from '../panels/containerFormPanel';
 import {StatsPanel} from '../panels/statsPanel';
 import type {ContainerCli} from '../services/cli';
-import {pruneArgs} from '../services/restartableCluster';
+import {isClusterNode, pruneArgs} from '../services/restartableCluster';
 import {reclaimTargets, trimmableBytes} from '../services/systemOverview';
+import {isVolumeHelper} from '../services/volumeFs';
 import {openCliTerminal} from '../ui/terminal';
 import {describeError} from '../utils/i18n';
 import {formatBytes} from '../utils/parse';
+import {
+  containerArchiveFileName,
+  defaultCommitReference,
+  isValidImageReference,
+} from '../utils/registry';
 import type {ContainerSummary} from '../models/types';
 import type {ContainerNode} from '../views/containers';
 import {
+  ask,
   CommandContext,
   confirm,
+  isLocal,
   register,
   selection,
   showOutput,
@@ -31,6 +42,7 @@ export function registerContainerCommands(ctx: CommandContext): void {
       await withProgress(
         vscode.l10n.t('Starting {0}...', names(items)),
         async () => {
+          await ctx.volumeFiles.release(mountedVolumes(items));
           // start accepts a single container only
           for (const c of items) {
             await cli.run(['start', c.id]);
@@ -62,6 +74,7 @@ export function registerContainerCommands(ctx: CommandContext): void {
         vscode.l10n.t('Restarting {0}...', names(items)),
         async () => {
           await cli.run(['stop', ...items.map(c => c.id)]);
+          await ctx.volumeFiles.release(mountedVolumes(items));
           for (const c of items) {
             await cli.run(['start', c.id]);
           }
@@ -188,9 +201,112 @@ export function registerContainerCommands(ctx: CommandContext): void {
         cli,
         node.resource.id,
         refresh,
+        volumes => ctx.volumeFiles.release(volumes),
       );
     }
   });
+
+  // Saves a container's filesystem changes as a new image (`container commit`); second string skips the prompt in tests
+  register(
+    ctx,
+    'appleContainer.container.commit',
+    async (node?: ContainerNode, second?: unknown) => {
+      const direct = typeof second === 'string' ? second.trim() : undefined;
+      const container =
+        node?.resource ??
+        (await pickContainer(
+          ctx,
+          vscode.l10n.t('Select a container to save as an image'),
+        ));
+      if (!container) {
+        return;
+      }
+      const reference =
+        direct ??
+        (await ask({
+          title: vscode.l10n.t('Save {0} as Image', container.id),
+          prompt: vscode.l10n.t(
+            'Image reference (repository:tag), e.g. my-app:snapshot',
+          ),
+          value: defaultCommitReference(container.id),
+          validateInput: v =>
+            isValidImageReference(v)
+              ? undefined
+              : vscode.l10n.t('Enter a valid image reference without spaces'),
+        }));
+      if (!reference) {
+        return;
+      }
+      await withProgress(
+        vscode.l10n.t('Saving {0} as {1}...', container.id, reference),
+        () =>
+          cli.run(['commit', container.id, reference], {
+            timeoutMs: 10 * 60_000,
+          }),
+      );
+      ctx.views.images.refresh();
+      const push = vscode.l10n.t('Push');
+      void vscode.window
+        .showInformationMessage(
+          vscode.l10n.t('Saved {0} as {1}.', container.id, reference),
+          push,
+        )
+        .then(answer => {
+          if (answer === push) {
+            void vscode.commands.executeCommand(
+              'appleContainer.image.push',
+              reference,
+            );
+          }
+        });
+    },
+  );
+
+  // Exports a container's root filesystem as a tar archive (`container export`); second Uri skips the dialog in tests
+  register(
+    ctx,
+    'appleContainer.container.export',
+    async (node?: ContainerNode, second?: unknown) => {
+      const direct = second instanceof vscode.Uri ? second : undefined;
+      const container =
+        node?.resource ??
+        (await pickContainer(
+          ctx,
+          vscode.l10n.t('Select a container to export'),
+        ));
+      if (!container) {
+        return;
+      }
+      const file =
+        direct ??
+        (await vscode.window.showSaveDialog({
+          title: vscode.l10n.t('Export Container Filesystem'),
+          defaultUri: vscode.Uri.file(
+            path.join(os.homedir(), containerArchiveFileName(container.id)),
+          ),
+          filters: {[vscode.l10n.t('Tar archive')]: ['tar']},
+        }));
+      if (!file || !isLocal(file)) {
+        return;
+      }
+      await withProgress(vscode.l10n.t('Exporting {0}...', container.id), () =>
+        cli.run(['export', '--output', file.fsPath, container.id], {
+          timeoutMs: 60 * 60_000,
+        }),
+      );
+      const reveal = vscode.l10n.t('Reveal in Finder');
+      void vscode.window
+        .showInformationMessage(
+          vscode.l10n.t('Exported to {0}.', file.fsPath),
+          reveal,
+        )
+        .then(answer => {
+          if (answer === reveal) {
+            void vscode.commands.executeCommand('revealFileInOS', file);
+          }
+        });
+    },
+  );
 
   register(
     ctx,
@@ -326,4 +442,32 @@ export async function openShell(cli: ContainerCli, id: string): Promise<void> {
 
 function names(items: ContainerSummary[]): string {
   return items.map(c => c.id).join(', ');
+}
+
+function mountedVolumes(items: ContainerSummary[]): string[] {
+  return items.flatMap(c =>
+    c.mounts.filter(m => m.kind === 'volume').map(m => m.source),
+  );
+}
+
+async function pickContainer(
+  ctx: CommandContext,
+  title: string,
+): Promise<ContainerSummary | undefined> {
+  const containers = (await ctx.cli.listContainers()).filter(
+    c => !c.builder && !isClusterNode(c) && !isVolumeHelper(c),
+  );
+  if (!containers.length) {
+    void vscode.window.showWarningMessage(vscode.l10n.t('No containers.'));
+    return undefined;
+  }
+  const item = await vscode.window.showQuickPick(
+    containers.map(c => ({
+      label: c.id,
+      description: `${c.image} · ${c.state}`,
+      container: c,
+    })),
+    {title},
+  );
+  return item?.container;
 }

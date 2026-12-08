@@ -169,5 +169,15 @@
   "command.helm.addRepo": "新增 Helm 存放庫...",
   "command.helm.updateRepos": "更新 Helm 存放庫",
   "command.helm.removeRepo": "移除存放庫...",
-  "config.helmPath": "叢集 Helm 區段使用的 `helm` 路徑。留空則依序從 `PATH`、`/opt/homebrew/bin`、`/usr/local/bin` 尋找。"
+  "config.helmPath": "叢集 Helm 區段使用的 `helm` 路徑。留空則依序從 `PATH`、`/opt/homebrew/bin`、`/usr/local/bin` 尋找。",
+  "command.container.commit": "儲存為映像...",
+  "command.container.export": "匯出為 tar...",
+  "command.volume.openFolder": "在檔案總管中開啟",
+  "command.volume.upload": "上傳檔案...",
+  "command.volume.export": "匯出封存...",
+  "command.volume.import": "匯入磁碟區封存...",
+  "command.volumeFile.openFolder": "在檔案總管中開啟",
+  "command.volumeFile.upload": "上傳檔案到這裡...",
+  "command.volumeFile.download": "下載...",
+  "command.mount.openVolume": "在檔案總管中開啟磁碟區"
 }

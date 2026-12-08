@@ -262,8 +262,12 @@ export function registerImageCommands(ctx: CommandContext): void {
         return;
       }
       if (!direct) {
-        ContainerFormPanel.showRun(ctx.extension.extensionUri, cli, image, () =>
-          ctx.refreshAll(),
+        ContainerFormPanel.showRun(
+          ctx.extension.extensionUri,
+          cli,
+          image,
+          () => ctx.refreshAll(),
+          volumes => ctx.volumeFiles.release(volumes),
         );
         return;
       }
@@ -272,16 +276,25 @@ export function registerImageCommands(ctx: CommandContext): void {
         generateContainerName(
           new Set((await cli.listContainers()).map(c => c.id)),
         );
+      const mergedSettings = {...EMPTY_SETTINGS, ...direct.settings};
       const args = buildRunArgs({
         image,
         name,
         command: direct.command ?? '',
-        settings: {...EMPTY_SETTINGS, ...direct.settings},
+        settings: mergedSettings,
         run: direct.run,
       });
       await withProgress(
         vscode.l10n.t('Starting container from {0}...', image),
-        () => cli.run(args, {timeoutMs: 10 * 60_000}),
+        async () => {
+          const vols = mergedSettings.mounts
+            .filter(m => m.kind === 'volume' && m.source.trim())
+            .map(m => m.source.trim());
+          if (vols.length) {
+            await ctx.volumeFiles.release(vols);
+          }
+          await cli.run(args, {timeoutMs: 10 * 60_000});
+        },
       );
       await ctx.refreshAll();
     },
