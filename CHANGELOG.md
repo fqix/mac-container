@@ -5,6 +5,7 @@
 - **Save as Image...** commits a running or stopped container's filesystem changes to a new image (`container commit`), and **Export to tar...** exports a container's root filesystem as a tar archive (`container export`)
 - Expand a volume in the **Volumes** view to browse, open, edit and save its files directly, or use **Open in Explorer** (also on a container's named volume mount) to add `apple-container-volume://<volume>/<path>` to the workspace; **Upload Files...** and **Download...** copy files and folders in and out. Uses a running container that already mounts the volume, or a short-lived helper container when none does
 - **Export Archive...** and **Import Volume Archive...** back up and restore volumes as `.tar.gz`, `.tgz` or `.tar` archives, merging with or replacing existing files, or creating a new volume from an archive
+- New extension icon: the container of the Activity Bar icon, in white on a teal to blue background, which stays readable at small sizes
 
 ## 0.15.0
 
