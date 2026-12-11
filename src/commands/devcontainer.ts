@@ -484,6 +484,10 @@ export async function openDevContainer(
   }
 
   async function createAndOpen(terminal: StepTerminal): Promise<boolean> {
+    if (rebuild && existing) {
+      // The Dev Containers CLI removes it through the docker shim, a process of its own
+      ctx.exits.expect([existing.id]);
+    }
     // A volume is attached to one VM at a time: a helper still browsing a volume the dev container mounts would
     // make its creation fail
     await ctx.volumeFiles.release();

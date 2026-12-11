@@ -248,6 +248,39 @@ export class ContainersProvider extends ResourceProvider<ContainerSummary> {
     string,
     {at: number; entries: Promise<FsEntry[]>}
   >();
+  /** Ids of the containers that start with this workspace (see commands/autoStart.ts) */
+  autoStart: () => ReadonlySet<string> = () => new Set();
+  private runningOnlyFlag = false;
+
+  /** Hides the stopped containers */
+  get runningOnly(): boolean {
+    return this.runningOnlyFlag;
+  }
+
+  setRunningOnly(on: boolean): void {
+    this.runningOnlyFlag = on;
+    this.filterChanged();
+  }
+
+  override get filtered(): boolean {
+    return this.runningOnlyFlag || super.filtered;
+  }
+
+  protected override accepts(c: ContainerSummary): boolean {
+    return (!this.runningOnlyFlag || c.state === 'running') && super.accepts(c);
+  }
+
+  protected override searchText(c: ContainerSummary): (string | undefined)[] {
+    return [
+      c.id,
+      c.image,
+      c.state,
+      c.ipv4,
+      c.composeProject,
+      c.composeService,
+      ...Object.entries(c.labels).map(([key, value]) => `${key}=${value}`),
+    ];
+  }
 
   constructor(
     monitor: ServiceMonitor,
@@ -418,9 +451,11 @@ export class ContainersProvider extends ResourceProvider<ContainerSummary> {
         : vscode.TreeItemCollapsibleState.None;
     // Compose-managed containers get a suffix: they are edited through their compose file, not recreated here.
     // The BuildKit builder gets the builder commands (`container builder ...`) instead of the container ones.
+    // `.auto` comes last: the container starts with this workspace, and the menu offers to stop that.
+    const auto = !c.builder && this.autoStart().has(c.id);
     node.contextValue = c.builder
       ? `builder.${running ? 'running' : 'stopped'}`
-      : `container.${running ? 'running' : 'stopped'}${c.composeProject ? '.compose' : ''}`;
+      : `container.${running ? 'running' : 'stopped'}${c.composeProject ? '.compose' : ''}${auto ? '.auto' : ''}`;
     const passed = new vscode.ThemeColor('testing.iconPassed');
     node.iconPath = c.builder
       ? new vscode.ThemeIcon('tools', running ? passed : undefined)
@@ -440,6 +475,9 @@ export class ContainersProvider extends ResourceProvider<ContainerSummary> {
         ? vscode.l10n.t('Started {0}', relativeTime(c.startedAt))
         : stateLabel(c.state),
     );
+    if (auto) {
+      parts.push(vscode.l10n.t('starts with the workspace'));
+    }
     node.description = parts.join(' · ');
 
     const md = new vscode.MarkdownString(undefined, true);

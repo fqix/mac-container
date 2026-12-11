@@ -121,6 +121,8 @@ export interface RunOptions {
 
 export class ContainerCli {
   private resolved: Promise<string | undefined> | undefined;
+  /** Called with the arguments of every command before it runs, e.g. to expect the containers it stops */
+  onRun: ((args: readonly string[]) => void) | undefined;
 
   constructor(private readonly getConfiguredPath: () => string) {}
 
@@ -156,6 +158,7 @@ export class ContainerCli {
     options: Omit<RunOptions, 'input'> & {input?: string | Uint8Array},
     encoding: 'utf8' | 'buffer',
   ): Promise<string | Buffer> {
+    this.onRun?.(args);
     const file = await this.executable();
     return new Promise((resolve, reject) => {
       const child = execFile(

@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import {ContainerCli} from './services/cli';
 import type {CommandContext} from './commands/common';
 import {register} from './commands/common';
+import {type AutoStart, registerAutoStartCommands} from './commands/autoStart';
 import {registerBuilderCommands} from './commands/builder';
 import {registerComposeCommands} from './commands/compose';
 import {registerClusterCommands} from './commands/clusters';
@@ -15,7 +16,9 @@ import {
   registerDevContainerCommands,
 } from './commands/devcontainer';
 import {registerDevContainerTemplateCommands} from './commands/devcontainerTemplates';
+import {registerExitWatch} from './commands/exitWatch';
 import {registerFileCommands} from './commands/files';
+import {registerFilterCommands} from './commands/filters';
 import {registerRemoteSshCommands} from './commands/remoteSsh';
 import {registerRemoteWindowCommands} from './commands/remoteWindow';
 import {registerImageCommands} from './commands/images';
@@ -33,7 +36,9 @@ import {DOCUMENT_SCHEME, ReadonlyDocumentProvider} from './ui/documents';
 import {BuildFormPanel} from './panels/buildFormPanel';
 import {ContainerFormPanel} from './panels/containerFormPanel';
 import {findConfigFiles} from './services/devcontainer';
+import {expectedStops, ExitTracker} from './services/exitWatch';
 import {ServiceMonitor} from './services/state';
+import {showError} from './utils/i18n';
 import {StatsPanel} from './panels/statsPanel';
 import {SystemPanel} from './panels/systemPanel';
 import {PortForwards} from './services/portForward';
@@ -59,6 +64,8 @@ export interface ExtensionApi {
   k8s: K8sAccess;
   /** Global storage folder, e.g. for the dev container logs */
   storagePath: string;
+  /** The containers that start with the workspace; `run` is what opening the workspace does */
+  autoStart: AutoStart;
 }
 
 export function activate(
@@ -84,6 +91,14 @@ export function activate(
   const config = () => vscode.workspace.getConfiguration('appleContainer');
   const cli = new ContainerCli(() => config().get<string>('path', 'container'));
   const monitor = new ServiceMonitor(cli);
+  // Containers that stop on their own are reported; the stops the extension runs itself are expected
+  const exits = new ExitTracker();
+  cli.onRun = args => {
+    const stops = expectedStops(args);
+    if (stops) {
+      exits.expect(stops);
+    }
+  };
   const documents = new ReadonlyDocumentProvider();
   const k8s = new K8sAccess(cli, context.globalStorageUri.fsPath);
   const helm = new HelmAccess(k8s);
@@ -220,11 +235,19 @@ export function activate(
     forwards,
     k8sFiles,
     volumeFiles,
+    exits,
     views,
     refreshAll,
     start,
   };
   register(ctx, 'appleContainer.refresh', refreshAll);
+  register(ctx, 'appleContainer.getStarted', () =>
+    vscode.commands.executeCommand(
+      'workbench.action.openWalkthrough',
+      `${context.extension.id}#appleContainer.getStarted`,
+      false,
+    ),
+  );
   registerContainerCommands(ctx);
   registerRemoteSshCommands(ctx);
   registerFileCommands(ctx);
@@ -242,6 +265,15 @@ export function activate(
   registerK8sCommands(ctx);
   registerHelmCommands(ctx);
   registerSystemCommands(ctx);
+  const watchExits = registerExitWatch(ctx);
+  const viewOf = (key: keyof typeof views) =>
+    treeViews[Object.keys(views).indexOf(key)][0];
+  registerFilterCommands(ctx, {
+    containers: viewOf('containers'),
+    images: viewOf('images'),
+    volumes: viewOf('volumes'),
+  });
+  const autoStart = registerAutoStartCommands(ctx);
 
   // Poll only the visible views so a hidden sidebar costs nothing beyond the status check
   let timer: NodeJS.Timeout | undefined;
@@ -258,8 +290,12 @@ export function activate(
       const before = monitor.state.kind;
       const state = await monitor.check();
       if (state.kind !== 'running' || before !== 'running') {
+        // Nothing runs while the service is down, and its containers do not stop on their own when it stops
+        exits.reset();
         return;
       }
+      // Also with the views hidden: that is when a stopped container goes unnoticed
+      void watchExits();
       for (const [view, provider] of treeViews) {
         if (view.visible) {
           provider.refresh();
@@ -291,16 +327,20 @@ export function activate(
   );
   if (
     treeViews.some(([view]) => view.visible) ||
-    folders.some(f => findConfigFiles(f.uri.fsPath).length)
+    folders.some(f => findConfigFiles(f.uri.fsPath).length) ||
+    autoStart.ids().length
   ) {
     start();
   }
+  // The containers this workspace needs ("Start with This Workspace")
+  void autoStart.run().catch(showError);
   return {
     cli,
     monitor,
     views,
     k8s,
     storagePath: context.globalStorageUri.fsPath,
+    autoStart,
   };
 }
 

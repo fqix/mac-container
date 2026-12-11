@@ -5,6 +5,12 @@
 - **Save as Image...** commits a running or stopped container's filesystem changes to a new image (`container commit`), and **Export to tar...** exports a container's root filesystem as a tar archive (`container export`)
 - Expand a volume in the **Volumes** view to browse, open, edit and save its files directly, or use **Open in Explorer** (also on a container's named volume mount) to add `apple-container-volume://<volume>/<path>` to the workspace; **Upload Files...** and **Download...** copy files and folders in and out. Uses a running container that already mounts the volume, or a short-lived helper container when none does
 - **Export Archive...** and **Import Volume Archive...** back up and restore volumes as `.tar.gz`, `.tgz` or `.tar` archives, merging with or replacing existing files, or creating a new volume from an archive
+- New extension icon: the container of the Activity Bar icon, in white on a teal to blue background, which stays readable at small sizes
+- A container that stops on its own shows a notification with **View Logs** and **Start**; stops made through the extension are not reported, and `appleContainer.notifyOnExit` turns it off
+- **Start with This Workspace** on a container starts it when the workspace opens, asking first when the service is not running
+- **Filter...** in the Containers, Images and Volumes views narrows them by name, image, label, compose project or the containers using a volume; the Containers view can show running containers only
+- The run form saves its settings as named presets, and starts from what the image was last run with
+- **Get Started** walkthrough: install the CLI, start the service, run a container, open it over Remote-SSH and use a dev container
 
 ## 0.15.0
 

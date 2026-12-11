@@ -42,6 +42,10 @@ export class ImagesProvider extends ResourceProvider<ImageSummary> {
     return this.cli.listImages();
   }
 
+  protected override searchText(image: ImageSummary): (string | undefined)[] {
+    return [image.reference, image.digest, ...image.platforms];
+  }
+
   protected rootNodes(images: ImageSummary[]): TreeNode[] {
     return groupImagesByRepository(images).map(r => new ImageRepositoryNode(r));
   }

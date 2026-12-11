@@ -8,6 +8,7 @@
 !resources/container.svg
 !resources/cluster.svg
 !resources/devcontainer-templates/**
+!resources/walkthrough/**
 !package.json
 !package.nls*.json
 !l10n/**

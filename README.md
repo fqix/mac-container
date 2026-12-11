@@ -44,13 +44,16 @@
 - **Cursor and other Open VSX editors**: [Open VSX](https://open-vsx.org/extension/fqix/apple-container-tools).
 - **VSIX** from [GitHub Releases](https://github.com/fqix/mac-container/releases): `code --install-extension apple-container-tools-darwin-arm64-0.15.0.vsix`
 
-Then open **Apple Container** in the activity bar; if the service is stopped, start it from there or the status bar.
+Then open **Apple Container** in the activity bar; if the service is stopped, start it from there or the status bar. **Apple Container: Get Started** in the Command Palette walks through the first steps.
 
 ## Features
 
 ### Containers
 
 - Start, stop, restart, kill, delete and prune; **Attach Shell**, **View Logs**, **Upload Files...** / **Download...**, **Save as Image...** (`container commit`) and **Export to tar...** (`container export`).
+- **Start with This Workspace** marks the containers a workspace needs: they start when it opens, since Apple `container` has no restart policy. If the service is not running, you are asked before it is started.
+- A container that stops on its own shows a notification with **View Logs** and **Start**. Stops made through the extension are not reported, and `appleContainer.notifyOnExit` turns the notifications off. They rely on polling, so there are none with `appleContainer.refreshInterval` set to `0`. `container` 1.7.1 reports no exit code, so a clean exit and a crash look the same.
+- **Filter...** in the title bar of the Containers, Images and Volumes views narrows them by name, image, label, compose project or, for volumes, the containers that mount them. The Containers view can also show running containers only. Filters are remembered per workspace.
 - Expand a container for its **Volumes** and **Ports**, including ports it listens on without publishing them.
 - **Files** of a running container: browse its filesystem in the view, click a file to edit it and save it back into the container. **Open Folder in Explorer...** adds a container folder to the workspace (`apple-container://<id>/<path>`), where you can create, rename, delete and drag files. Everything runs through `container exec` as the container's own user, in place, so edited files keep their owner and mode; the image needs `sh`, and files over 64 MB are downloaded instead.
 - **Reclaim Disk Space** gives the space of files deleted inside a running container back to the Mac (`container clean`, which trims its filesystem and writable volumes); without it the container's disk image keeps its size. **System Overview** does it for all running containers.
@@ -64,7 +67,7 @@ Then open **Apple Container** in the activity bar; if the service is stopped, st
 
 ### Images and more
 
-- Images: pull, tag, push, delete, prune, export / import OCI archives; **Build Image...** and **Run...** open forms. The run form can also delete the container when it stops (`--rm`) and use another init image (`--init-image`).
+- Images: pull, tag, push, delete, prune, export / import OCI archives; **Build Image...** and **Run...** open forms. The run form can also delete the container when it stops (`--rm`) and use another init image (`--init-image`). Its settings can be saved as named presets shared by all workspaces, and the form starts from what the image was last run with.
 - Volumes: expand a volume to browse, edit and save its files, **Open in Explorer** (`apple-container-volume://<volume>/<path>`, also on a container's volume mount), upload and download files, and back up or restore `.tar.gz` / `.tar` archives (**Export Archive...** / **Import Volume Archive...**). Uses a running container that mounts the volume, or a short-lived helper container when none does.
 - Networks (NAT or host-only, with IPv6 subnets and labels), registry logins, and the BuildKit builder.
 - container-compose projects are grouped, with start, stop, delete and **Compose Up** / **Compose Down**.
@@ -148,6 +151,7 @@ Memory is fixed per container (1 GB by default); dev containers get `appleContai
 | `appleContainer.statsInterval` | `2` | Sampling interval of the stats charts in seconds. |
 | `appleContainer.execShell` | `/bin/sh` | Shell started by **Attach Shell**. |
 | `appleContainer.logTail` | `200` | Log lines shown first; `0` shows everything. |
+| `appleContainer.notifyOnExit` | `true` | Notify when a container stops on its own. |
 | `appleContainer.sshUser` | | User for **Open in Remote-SSH**; empty uses the container's own user. |
 | `appleContainer.devcontainer.memory` | `4G` | Memory for dev containers, or `hostRequirements.memory` when larger. |
 

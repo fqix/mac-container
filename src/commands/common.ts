@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 
 import type {ContainerCli} from '../services/cli';
 import type {ReadonlyDocumentProvider} from '../ui/documents';
+import type {ExitTracker} from '../services/exitWatch';
 import type {PortForwards} from '../services/portForward';
 import type {HelmAccess} from '../ui/helm';
 import type {K8sFileSystem} from '../ui/k8sFileSystem';
@@ -33,6 +34,8 @@ export interface CommandContext {
   k8sFiles: K8sFileSystem;
   /** Named volumes as editable files and folders */
   volumeFiles: VolumeFileSystem;
+  /** Containers that stop on their own; told about stops that do not go through `cli` */
+  exits: ExitTracker;
   views: {
     containers: ContainersProvider;
     images: ImagesProvider;

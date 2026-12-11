@@ -62,6 +62,17 @@ export class ServiceMonitor implements vscode.Disposable {
         'appleContainer.serviceStopped',
         next.kind === 'stopped',
       ),
+      // True only after a check found them: the Get Started walkthrough completes its steps on these
+      vscode.commands.executeCommand(
+        'setContext',
+        'appleContainer.cliFound',
+        next.kind === 'running' || next.kind === 'stopped',
+      ),
+      vscode.commands.executeCommand(
+        'setContext',
+        'appleContainer.serviceRunning',
+        next.kind === 'running',
+      ),
     ]);
     if (changed) {
       this.kindEmitter.fire(next);

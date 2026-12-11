@@ -158,6 +158,10 @@ export function registerComposeCommands(ctx: CommandContext): void {
     ];
     if (action === 'up') {
       await ctx.volumeFiles.release();
+    } else {
+      // container-compose stops the containers itself, not through the extension's CLI
+      const containers = await cli.listContainers().catch(() => []);
+      ctx.exits.expect(containers.filter(c => c.composeProject).map(c => c.id));
     }
     await runTask(
       `compose ${action}: ${vscode.workspace.asRelativePath(file)}`,
