@@ -169,6 +169,20 @@ button:disabled {
   margin-top: 12px;
 }
 
+/* The preset picker of the run form: the select and its buttons on one line */
+.row.preset {
+  align-items: flex-end;
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+.row.preset label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+}
+
 .actions {
   display: flex;
   gap: 8px;

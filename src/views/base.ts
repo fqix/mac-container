@@ -2,6 +2,7 @@
 
 import * as vscode from 'vscode';
 
+import {matchesFilter} from '../utils/filter';
 import {describeError} from '../utils/i18n';
 import type {ServiceMonitor} from '../services/state';
 
@@ -25,6 +26,17 @@ class MessageNode extends vscode.TreeItem {
   }
 }
 
+/** Shown when the view has resources, but its filter leaves none: an empty view would show the welcome content */
+class NoMatchNode extends vscode.TreeItem {
+  constructor() {
+    super(
+      vscode.l10n.t('Nothing matches the filter.'),
+      vscode.TreeItemCollapsibleState.None,
+    );
+    this.iconPath = new vscode.ThemeIcon('filter');
+  }
+}
+
 export type TreeNode = vscode.TreeItem;
 
 export abstract class ResourceProvider<T>
@@ -32,6 +44,10 @@ export abstract class ResourceProvider<T>
 {
   private readonly emitter = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.emitter.event;
+  private readonly filterEmitter = new vscode.EventEmitter<void>();
+  /** Fires when the filter of the view changes, for its title bar */
+  readonly onDidChangeFilter = this.filterEmitter.event;
+  private filterText = '';
 
   constructor(protected readonly monitor: ServiceMonitor) {}
 
@@ -51,6 +67,37 @@ export abstract class ResourceProvider<T>
 
   refresh(): void {
     this.emitter.fire();
+  }
+
+  /** What the text filter is matched against; only views that define it can be filtered */
+  protected searchText?(resource: T): (string | undefined)[];
+
+  /** Words that the resources shown must all contain; empty shows everything */
+  get filter(): string {
+    return this.filterText;
+  }
+
+  setFilter(text: string): void {
+    this.filterText = text.trim();
+    this.filterChanged();
+  }
+
+  /** Whether the view shows only part of its resources */
+  get filtered(): boolean {
+    return !!this.filterText;
+  }
+
+  protected filterChanged(): void {
+    this.filterEmitter.fire();
+    this.refresh();
+  }
+
+  protected accepts(resource: T): boolean {
+    return (
+      !this.filterText ||
+      !this.searchText ||
+      matchesFilter(this.searchText(resource), this.filterText)
+    );
   }
 
   getTreeItem(element: TreeNode): vscode.TreeItem {
@@ -73,7 +120,12 @@ export abstract class ResourceProvider<T>
       return [new MessageNode(state.message)];
     }
     try {
-      return this.rootNodes(await this.fetch());
+      const all = await this.fetch();
+      const shown = this.filtered ? all.filter(r => this.accepts(r)) : all;
+      if (all.length && !shown.length) {
+        return [new NoMatchNode()];
+      }
+      return this.rootNodes(shown);
     } catch (error) {
       return [new MessageNode(describeError(error))];
     }
@@ -81,5 +133,6 @@ export abstract class ResourceProvider<T>
 
   dispose(): void {
     this.emitter.dispose();
+    this.filterEmitter.dispose();
   }
 }

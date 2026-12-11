@@ -47,6 +47,9 @@ export function ContainerForm() {
   // Run form only: inspect shows neither, so the edit form cannot keep them
   const [autoRemove, setAutoRemove] = useState(false);
   const [initImage, setInitImage] = useState('');
+  // Run form only: named presets of everything below the name
+  const [presets, setPresets] = useState<string[]>([]);
+  const [preset, setPreset] = useState('');
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -65,6 +68,10 @@ export function ContainerForm() {
             networks: [...new Set([...message.networks, ...settings.networks])],
           });
           setName(message.mode === 'edit' ? message.name : '');
+          setCommand(message.command ?? '');
+          setAutoRemove(message.run?.autoRemove ?? false);
+          setInitImage(message.run?.initImage ?? '');
+          setPresets(message.presets ?? []);
           setPorts(settings.ports);
           setMounts(settings.mounts);
           setEnvText(settings.env.join('\n'));
@@ -78,6 +85,43 @@ export function ContainerForm() {
           });
           break;
         }
+        case 'preset': {
+          const {settings, run} = message.preset;
+          setCommand(message.preset.command);
+          setAutoRemove(run.autoRemove);
+          setInitImage(run.initImage);
+          setPorts(settings.ports);
+          setMounts(settings.mounts);
+          setEnvText(settings.env.join('\n'));
+          // Networks deleted since the preset was saved cannot be attached
+          setInfo(
+            current =>
+              current && {
+                ...current,
+                networks: [
+                  ...new Set([...current.networks, ...settings.networks]),
+                ],
+              },
+          );
+          setNetworks(settings.networks);
+          setScalars({
+            cpus: settings.cpus,
+            memory: settings.memory,
+            shmSize: settings.shmSize,
+            user: settings.user,
+            workdir: settings.workdir,
+          });
+          setProblems([]);
+          break;
+        }
+        case 'presets':
+          setPresets(message.names);
+          setPreset(
+            current =>
+              message.selected ??
+              (message.names.includes(current) ? current : ''),
+          );
+          break;
         case 'envImported':
           setEnvText(message.env.join('\n'));
           break;
@@ -118,18 +162,35 @@ export function ContainerForm() {
       on ? [...list, network] : list.filter(n => n !== network),
     );
 
+  const settings = () => ({ports, mounts, env: env(), networks, ...scalars});
   const save = () => {
     setProblems([]);
     send({
       type: 'save',
       name: name.trim(),
       command: command.trim(),
-      settings: {ports, mounts, env: env(), networks, ...scalars},
+      settings: settings(),
       ...(info?.mode === 'run'
         ? {run: {autoRemove, initImage: initImage.trim()}}
         : {}),
     });
   };
+  const choosePreset = (chosen: string) => {
+    setPreset(chosen);
+    if (chosen) {
+      send({type: 'loadPreset', name: chosen});
+    }
+  };
+  const savePreset = () =>
+    send({
+      type: 'savePreset',
+      preset: {
+        command: command.trim(),
+        settings: settings(),
+        run: {autoRemove, initImage: initImage.trim()},
+      },
+      current: preset,
+    });
 
   if (!info) {
     return <div className="muted">…</div>;
@@ -152,27 +213,54 @@ export function ContainerForm() {
           <p className="muted">{t('hint')}</p>
         </>
       ) : (
-        <div className="fields">
-          <label>
-            <span>{t('name')}</span>
-            <input
-              type="text"
-              placeholder={info.name || t('namePlaceholder')}
-              value={name}
-              onChange={e => setName(e.target.value)}
-            />
-          </label>
-          <label className="wide">
-            <span>{t('command')}</span>
-            <input
-              type="text"
-              placeholder={t('commandPlaceholder')}
-              value={command}
-              onChange={e => setCommand(e.target.value)}
-            />
-            <small className="muted">{t('commandHint')}</small>
-          </label>
-        </div>
+        <>
+          <div className="row preset">
+            <label>
+              <span>{t('preset')}</span>
+              <select
+                value={preset}
+                disabled={busy}
+                onChange={e => choosePreset(e.target.value)}>
+                <option value="">{t('presetNone')}</option>
+                {presets.map(p => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="secondary" disabled={busy} onClick={savePreset}>
+              {t('savePreset')}
+            </button>
+            <button
+              className="secondary"
+              disabled={busy || !preset}
+              onClick={() => send({type: 'deletePreset', name: preset})}>
+              {t('deletePreset')}
+            </button>
+          </div>
+          <div className="fields">
+            <label>
+              <span>{t('name')}</span>
+              <input
+                type="text"
+                placeholder={info.name || t('namePlaceholder')}
+                value={name}
+                onChange={e => setName(e.target.value)}
+              />
+            </label>
+            <label className="wide">
+              <span>{t('command')}</span>
+              <input
+                type="text"
+                placeholder={t('commandPlaceholder')}
+                value={command}
+                onChange={e => setCommand(e.target.value)}
+              />
+              <small className="muted">{t('commandHint')}</small>
+            </label>
+          </div>
+        </>
       )}
 
       <h2>{t('ports')}</h2>

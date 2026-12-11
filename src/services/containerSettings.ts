@@ -1,6 +1,7 @@
 // The container settings shown in the run / edit form, converted to and from `container run` arguments.
 // No vscode dependency. Field layout of the inspect configuration follows apple/container 1.7.1.
 
+import type {RunPreset} from './runPresets';
 import type {ContainerMount, PortMapping} from '../models/types';
 
 type Json = Record<string, any>;
@@ -338,8 +339,16 @@ export type FormToWebview =
       settings: ContainerSettings;
       volumes: string[];
       networks: string[];
+      /** Only for run: the command and options last used for the image, and the names of the presets */
+      command?: string;
+      run?: RunOnlyOptions;
+      presets?: string[];
     }
   | {type: 'browsed'; index: number; path: string}
+  /** A preset to fill the run form with */
+  | {type: 'preset'; preset: RunPreset}
+  /** The presets after one was saved or deleted; `selected` is the one saved */
+  | {type: 'presets'; names: string[]; selected?: string}
   | {type: 'envImported'; env: string[]}
   | {type: 'problems'; messages: string[]}
   | {type: 'busy'; busy: boolean};
@@ -356,4 +365,8 @@ export type FormFromWebview =
       /** Only from the run form */
       run?: RunOnlyOptions;
     }
+  | {type: 'loadPreset'; name: string}
+  /** Saves the form as a preset; the name is asked for, starting from `current` */
+  | {type: 'savePreset'; preset: RunPreset; current: string}
+  | {type: 'deletePreset'; name: string}
   | {type: 'cancel'};

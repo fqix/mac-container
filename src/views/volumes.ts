@@ -76,6 +76,16 @@ export class VolumesProvider extends ResourceProvider<VolumeSummary> {
     this.filesCache.clear();
   }
 
+  /** Also by the containers that mount the volume */
+  protected override searchText(v: VolumeSummary): (string | undefined)[] {
+    return [
+      v.name,
+      v.driver,
+      v.format,
+      ...(this.consumers.get(v.name) ?? []).map(c => c.id),
+    ];
+  }
+
   protected async fetch(): Promise<VolumeSummary[]> {
     const [volumes, containers] = await Promise.all([
       this.cli.listVolumes(),

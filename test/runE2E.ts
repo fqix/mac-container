@@ -39,7 +39,12 @@ async function main(): Promise<void> {
   fs.mkdirSync(path.join(tmp, 'user-data', 'User'), {recursive: true});
   fs.writeFileSync(
     path.join(tmp, 'user-data', 'User', 'settings.json'),
-    JSON.stringify({'remote.SSH.configFile': userSshConfig}),
+    JSON.stringify({
+      'remote.SSH.configFile': userSshConfig,
+      // The tests answer every warning with its last button, which on "Container stopped" is Start; the test of the
+      // notification turns it on for itself
+      'appleContainer.notifyOnExit': false,
+    }),
   );
 
   try {

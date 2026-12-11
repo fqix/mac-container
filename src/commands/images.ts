@@ -268,6 +268,10 @@ export function registerImageCommands(ctx: CommandContext): void {
           image,
           () => ctx.refreshAll(),
           volumes => ctx.volumeFiles.release(volumes),
+          {
+            global: ctx.extension.globalState,
+            workspace: ctx.extension.workspaceState,
+          },
         );
         return;
       }

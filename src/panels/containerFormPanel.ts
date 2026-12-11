@@ -20,6 +20,16 @@ import {
   validateSettings,
 } from '../services/containerSettings';
 import {buildRecreateArgs} from '../services/recreate';
+import {
+  hasEnvValues,
+  LAST_RUN_KEY,
+  lastRunPreset,
+  normalizePreset,
+  presetNames,
+  PRESETS_KEY,
+  readPresets,
+  type RunPreset,
+} from '../services/runPresets';
 import {describeError} from '../utils/i18n';
 import {generateContainerName} from '../utils/names';
 import {parseContainers, parseJson, shortImageName} from '../utils/parse';
@@ -29,6 +39,12 @@ type Json = Record<string, any>;
 
 type Target =
   {mode: 'edit'; containerId: string} | {mode: 'run'; image: string};
+
+/** Where the run form keeps its presets (all workspaces) and the settings last used per image (this workspace) */
+export interface FormStorage {
+  global: vscode.Memento;
+  workspace: vscode.Memento;
+}
 
 export class ContainerFormPanel implements vscode.Disposable {
   private static readonly panels = new Map<string, ContainerFormPanel>();
@@ -55,6 +71,7 @@ export class ContainerFormPanel implements vscode.Disposable {
     image: string,
     onChanged: () => Promise<void>,
     releaseVolumes?: (volumes: string[]) => Promise<void>,
+    storage?: FormStorage,
   ): void {
     ContainerFormPanel.show(
       extensionUri,
@@ -62,6 +79,7 @@ export class ContainerFormPanel implements vscode.Disposable {
       {mode: 'run', image},
       onChanged,
       releaseVolumes,
+      storage,
     );
   }
 
@@ -71,6 +89,7 @@ export class ContainerFormPanel implements vscode.Disposable {
     target: Target,
     onChanged: () => Promise<void>,
     releaseVolumes?: (volumes: string[]) => Promise<void>,
+    storage?: FormStorage,
   ): void {
     const key =
       target.mode === 'edit'
@@ -90,6 +109,7 @@ export class ContainerFormPanel implements vscode.Disposable {
         key,
         onChanged,
         releaseVolumes,
+        storage,
       ),
     );
   }
@@ -112,6 +132,7 @@ export class ContainerFormPanel implements vscode.Disposable {
     private readonly key: string,
     private readonly onChanged: () => Promise<void>,
     private readonly releaseVolumes?: (volumes: string[]) => Promise<void>,
+    private readonly storage?: FormStorage,
   ) {
     const title =
       target.mode === 'edit'
@@ -198,6 +219,19 @@ export class ContainerFormPanel implements vscode.Disposable {
             );
           }
           break;
+        case 'loadPreset': {
+          const preset = this.presets()[message.name];
+          if (preset) {
+            this.post({type: 'preset', preset});
+          }
+          break;
+        }
+        case 'savePreset':
+          await this.savePreset(message.preset, message.current);
+          break;
+        case 'deletePreset':
+          await this.deletePreset(message.name);
+          break;
         case 'cancel':
           this.dispose();
           break;
@@ -205,6 +239,69 @@ export class ContainerFormPanel implements vscode.Disposable {
     } catch (error) {
       this.post({type: 'problems', messages: [describeError(error)]});
     }
+  }
+
+  private presets(): Record<string, RunPreset> {
+    return readPresets(this.storage?.global.get(PRESETS_KEY));
+  }
+
+  private async savePreset(raw: RunPreset, current: string): Promise<void> {
+    const preset = normalizePreset(raw);
+    if (!this.storage || !preset) {
+      return;
+    }
+    const name = (
+      await vscode.window.showInputBox({
+        title: vscode.l10n.t('Save as Preset'),
+        prompt: hasEnvValues(preset)
+          ? vscode.l10n.t(
+              'Name of the preset. The values of its environment variables are stored as plain text in the editor.',
+            )
+          : vscode.l10n.t('Name of the preset'),
+        value: current,
+        ignoreFocusOut: true,
+      })
+    )?.trim();
+    if (!name) {
+      return;
+    }
+    const presets = this.presets();
+    if (presets[name] && name !== current) {
+      const replace = vscode.l10n.t('Replace');
+      const answer = await vscode.window.showWarningMessage(
+        vscode.l10n.t('Replace the preset {0}?', name),
+        {modal: true},
+        replace,
+      );
+      if (answer !== replace) {
+        return;
+      }
+    }
+    await this.storage.global.update(PRESETS_KEY, {...presets, [name]: preset});
+    this.post({
+      type: 'presets',
+      names: presetNames(this.presets()),
+      selected: name,
+    });
+  }
+
+  private async deletePreset(name: string): Promise<void> {
+    const presets = this.presets();
+    if (!this.storage || !presets[name]) {
+      return;
+    }
+    const remove = vscode.l10n.t('Delete');
+    const answer = await vscode.window.showWarningMessage(
+      vscode.l10n.t('Delete the preset {0}?', name),
+      {modal: true},
+      remove,
+    );
+    if (answer !== remove) {
+      return;
+    }
+    delete presets[name];
+    await this.storage.global.update(PRESETS_KEY, presets);
+    this.post({type: 'presets', names: presetNames(presets)});
   }
 
   private async inspect(containerId: string): Promise<Json> {
@@ -249,13 +346,22 @@ export class ContainerFormPanel implements vscode.Disposable {
       this.suggestedName = generateContainerName(
         new Set((await this.cli.listContainers()).map(c => c.id)),
       );
+      // The form starts from what this workspace last ran the image with
+      const last = normalizePreset(
+        this.storage?.workspace.get<Record<string, unknown>>(LAST_RUN_KEY, {})[
+          this.target.image
+        ],
+      );
       this.post({
         type: 'init',
         mode: 'run',
         name: this.suggestedName,
         image: this.target.image,
         running: false,
-        settings: EMPTY_SETTINGS,
+        settings: last?.settings ?? EMPTY_SETTINGS,
+        command: last?.command,
+        run: last?.run,
+        presets: presetNames(this.presets()),
         ...common,
       });
     }
@@ -292,6 +398,16 @@ export class ContainerFormPanel implements vscode.Disposable {
       void vscode.window.showInformationMessage(
         vscode.l10n.t('Container {0} started.', finalName),
       );
+      const used = normalizePreset({command, settings, run});
+      if (this.storage && used) {
+        await this.storage.workspace.update(LAST_RUN_KEY, {
+          ...this.storage.workspace.get<Record<string, unknown>>(
+            LAST_RUN_KEY,
+            {},
+          ),
+          [image]: lastRunPreset(used),
+        });
+      }
       await this.onChanged();
       this.dispose();
     } catch (error) {
@@ -397,6 +513,10 @@ export class ContainerFormPanel implements vscode.Disposable {
       memoryPlaceholder: vscode.l10n.t('e.g. 512M or 2G'),
       shmSize: vscode.l10n.t('Shared memory (/dev/shm)'),
       shmSizePlaceholder: vscode.l10n.t('e.g. 64M or 1G'),
+      preset: vscode.l10n.t('Preset'),
+      presetNone: vscode.l10n.t('No preset'),
+      savePreset: vscode.l10n.t('Save as Preset...'),
+      deletePreset: vscode.l10n.t('Delete Preset'),
       lifecycle: vscode.l10n.t('Lifecycle'),
       autoRemove: vscode.l10n.t('Delete the container when it stops'),
       initImage: vscode.l10n.t('Init image'),

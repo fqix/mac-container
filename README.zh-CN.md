@@ -44,13 +44,16 @@
 - **Cursor 及其他 Open VSX 编辑器**：[Open VSX](https://open-vsx.org/extension/fqix/apple-container-tools)。
 - **VSIX**：从 [GitHub Releases](https://github.com/fqix/mac-container/releases) 下载后执行 `code --install-extension apple-container-tools-darwin-arm64-0.15.0.vsix`
 
-安装后打开活动栏中的 **Apple Container**；服务未运行时可在视图或状态栏中启动。
+安装后打开活动栏中的 **Apple Container**；服务未运行时可在视图或状态栏中启动。命令面板里的 **Apple Container: 快速上手** 会带你走完最初几步。
 
 ## 功能
 
 ### 容器
 
 - 启动、停止、重启、强制终止、删除和清理；**打开 Shell**、**查看日志**、**上传文件...** / **下载...**、**保存为镜像...**（`container commit`）和 **导出为 tar...**（`container export`）。
+- **随此工作区启动**：标记工作区需要的容器，打开工作区时自动启动（Apple `container` 没有重启策略）。服务没有运行时会先询问，不会直接启动服务。
+- 容器自行停止时弹出通知，可以直接 **查看日志** 或 **启动**。通过扩展执行的停止不会提醒，`appleContainer.notifyOnExit` 可以关闭通知。通知依赖轮询，`appleContainer.refreshInterval` 设为 `0` 时不会有。`container` 1.7.1 不提供退出码，所以分不出正常退出和崩溃。
+- 容器、镜像、卷三个视图标题栏里的 **筛选...** 可以按名称、镜像、标签、compose 项目过滤，卷还可以按挂载它的容器过滤。容器视图另外可以只显示运行中的容器。筛选条件按工作区记住。
 - 展开容器可看到 **卷** 和 **端口**，包括容器内在监听但未发布的端口。
 - 运行中容器的 **文件**：在视图里浏览容器的文件系统，点击文件即可编辑，保存后直接写回容器。**在资源管理器中打开文件夹...** 把容器里的目录加入工作区（`apple-container://<id>/<path>`），可以新建、重命名、删除和拖拽文件。所有操作都以容器自身的用户通过 `container exec` 原地完成，编辑后的文件保留原有的属主和权限；镜像里需要有 `sh`，超过 64 MB 的文件请改用下载。
 - **回收磁盘空间** 把运行中容器里已删除文件占用的空间还给 Mac（`container clean`，对容器的文件系统和可写卷执行 trim）；不回收的话，容器的磁盘镜像不会变小。**系统概览** 可以对所有运行中的容器一起回收。
@@ -64,7 +67,7 @@
 
 ### 镜像及其他
 
-- 镜像：拉取、打标签、推送、删除、清理、导出 / 导入 OCI 归档；**构建镜像...** 和 **运行...** 打开表单。运行表单还可以设置容器停止后自动删除（`--rm`），以及使用其他 init 镜像（`--init-image`）。
+- 镜像：拉取、打标签、推送、删除、清理、导出 / 导入 OCI 归档；**构建镜像...** 和 **运行...** 打开表单。运行表单还可以设置容器停止后自动删除（`--rm`），以及使用其他 init 镜像（`--init-image`）。表单的设置可以存成命名预设，所有工作区共用；再次运行同一个镜像时，表单会带上上次用的设置。
 - 卷：展开卷即可浏览、编辑并保存其中的文件，**在资源管理器中打开**（`apple-container-volume://<volume>/<path>`，在容器的命名卷挂载项上也可用），上传、下载文件，以及导出或导入 `.tar.gz` / `.tar` 归档（**导出归档...** / **导入卷归档...**）。优先复用已挂载该卷的运行中容器，没有时使用空闲自动退出的临时辅助容器。
 - 网络（NAT 或仅主机，可设 IPv6 子网和标签）、镜像仓库登录，以及 BuildKit 构建器。
 - container-compose 项目自动分组，可整体启动、停止、删除，或 **Compose 启动** / **Compose 停止**。
@@ -148,6 +151,7 @@ Apple `container` 的每个容器都是独立的轻量虚拟机，而不是共�
 | `appleContainer.statsInterval` | `2` | 资源用量图表的采样间隔（秒） |
 | `appleContainer.execShell` | `/bin/sh` | **打开 Shell** 使用的 shell |
 | `appleContainer.logTail` | `200` | 日志先显示的行数，`0` 表示全部 |
+| `appleContainer.notifyOnExit` | `true` | 容器自行停止时弹出通知 |
 | `appleContainer.sshUser` | | **在 Remote-SSH 中打开** 的登录用户；留空使用容器自身的用户 |
 | `appleContainer.devcontainer.memory` | `4G` | 开发容器的内存，`hostRequirements.memory` 更大时以它为准 |
 

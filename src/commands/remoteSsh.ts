@@ -81,8 +81,10 @@ export function registerRemoteSshCommands(ctx: CommandContext): void {
     ctx,
     'appleContainer.container.openRemoteSsh',
     async (node?: ContainerNode) => {
-      if (node) {
-        await openContainerOverSsh(ctx, node.resource);
+      // Without a node, e.g. from the Get Started walkthrough, a running container is picked
+      const container = node?.resource ?? (await pickRunningContainer(ctx));
+      if (container) {
+        await openContainerOverSsh(ctx, container);
       }
     },
   );
@@ -622,4 +624,27 @@ async function ensureIncluded(): Promise<void> {
     ? configured.replace(/^~(?=\/)/, os.homedir())
     : path.join(os.homedir(), '.ssh', 'config');
   await ensureUserConfigIncluded(userConfig);
+}
+
+async function pickRunningContainer(
+  ctx: CommandContext,
+): Promise<ContainerSummary | undefined> {
+  const running = (await ctx.cli.listContainers()).filter(
+    c =>
+      c.state === 'running' &&
+      !c.builder &&
+      !isClusterNode(c) &&
+      !isVolumeHelper(c),
+  );
+  if (!running.length) {
+    void vscode.window.showWarningMessage(
+      vscode.l10n.t('No running containers.'),
+    );
+    return undefined;
+  }
+  const picked = await vscode.window.showQuickPick(
+    running.map(c => ({label: c.id, description: c.image, container: c})),
+    {title: vscode.l10n.t('Select a container to open in Remote-SSH')},
+  );
+  return picked?.container;
 }

@@ -988,6 +988,67 @@
         "title": "%command.remote.showLog%",
         "category": "%category%",
         "icon": "$(output)"
+      },
+      {
+        "command": "appleContainer.container.autoStart.enable",
+        "title": "%command.container.autoStart.enable%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.container.autoStart.disable",
+        "title": "%command.container.autoStart.disable%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.containers.filter",
+        "title": "%command.view.filter%",
+        "category": "%category%",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "appleContainer.containers.clearFilter",
+        "title": "%command.view.clearFilter%",
+        "category": "%category%",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "appleContainer.images.filter",
+        "title": "%command.view.filter%",
+        "category": "%category%",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "appleContainer.images.clearFilter",
+        "title": "%command.view.clearFilter%",
+        "category": "%category%",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "appleContainer.volumes.filter",
+        "title": "%command.view.filter%",
+        "category": "%category%",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "appleContainer.volumes.clearFilter",
+        "title": "%command.view.clearFilter%",
+        "category": "%category%",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "appleContainer.containers.showRunningOnly",
+        "title": "%command.containers.showRunningOnly%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.containers.showAll",
+        "title": "%command.containers.showAll%",
+        "category": "%category%"
+      },
+      {
+        "command": "appleContainer.getStarted",
+        "title": "%command.getStarted%",
+        "category": "%category%"
       }
     ],
     "taskDefinitions": [
@@ -1597,6 +1658,50 @@
         {
           "command": "appleContainer.remote.showLog",
           "when": "remoteName == ssh-remote && appleContainer.inDevContainer"
+        },
+        {
+          "command": "appleContainer.container.autoStart.enable",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.container.autoStart.disable",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.containers.filter",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.containers.clearFilter",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.images.filter",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.images.clearFilter",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.volumes.filter",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.volumes.clearFilter",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.containers.showRunningOnly",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.containers.showAll",
+          "when": "false"
+        },
+        {
+          "command": "appleContainer.getStarted",
+          "when": "!remoteName"
         }
       ],
       "view/title": [
@@ -1714,6 +1819,46 @@
           "command": "appleContainer.cluster.delete",
           "when": "view == appleContainer.clusters && appleContainer.hasCluster",
           "group": "9_delete@1"
+        },
+        {
+          "command": "appleContainer.containers.filter",
+          "when": "view == appleContainer.containers",
+          "group": "navigation@8"
+        },
+        {
+          "command": "appleContainer.containers.clearFilter",
+          "when": "view == appleContainer.containers && appleContainer.containers.filtered",
+          "group": "navigation@9"
+        },
+        {
+          "command": "appleContainer.images.filter",
+          "when": "view == appleContainer.images",
+          "group": "navigation@8"
+        },
+        {
+          "command": "appleContainer.images.clearFilter",
+          "when": "view == appleContainer.images && appleContainer.images.filtered",
+          "group": "navigation@9"
+        },
+        {
+          "command": "appleContainer.volumes.filter",
+          "when": "view == appleContainer.volumes",
+          "group": "navigation@8"
+        },
+        {
+          "command": "appleContainer.volumes.clearFilter",
+          "when": "view == appleContainer.volumes && appleContainer.volumes.filtered",
+          "group": "navigation@9"
+        },
+        {
+          "command": "appleContainer.containers.showRunningOnly",
+          "when": "view == appleContainer.containers && !appleContainer.containers.runningOnly",
+          "group": "2_filter@1"
+        },
+        {
+          "command": "appleContainer.containers.showAll",
+          "when": "view == appleContainer.containers && appleContainer.containers.runningOnly",
+          "group": "2_filter@1"
         }
       ],
       "view/item/context": [
@@ -2084,8 +2229,18 @@
         },
         {
           "command": "appleContainer.container.edit",
-          "when": "viewItem =~ /^container\\.(running|stopped)$/",
+          "when": "viewItem =~ /^container\\.(running|stopped)(\\.auto)?$/",
           "group": "1_lifecycle@9"
+        },
+        {
+          "command": "appleContainer.container.autoStart.enable",
+          "when": "workspaceFolderCount != 0 && viewItem =~ /^container\\.(?!.*\\.auto$)/",
+          "group": "1_lifecycle@10"
+        },
+        {
+          "command": "appleContainer.container.autoStart.disable",
+          "when": "workspaceFolderCount != 0 && viewItem =~ /^container\\..*\\.auto$/",
+          "group": "1_lifecycle@10"
         },
         {
           "command": "appleContainer.image.push",
@@ -2599,9 +2754,85 @@
           "default": "",
           "scope": "machine",
           "markdownDescription": "%config.helmPath%"
+        },
+        "appleContainer.notifyOnExit": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%config.notifyOnExit%"
         }
       }
-    }
+    },
+    "walkthroughs": [
+      {
+        "id": "appleContainer.getStarted",
+        "title": "%walkthrough.title%",
+        "description": "%walkthrough.description%",
+        "when": "!remoteName",
+        "steps": [
+          {
+            "id": "install",
+            "title": "%walkthrough.install.title%",
+            "description": "%walkthrough.install.description%",
+            "media": {
+              "svg": "resources/walkthrough/install.svg",
+              "altText": "%walkthrough.install.title%"
+            },
+            "completionEvents": [
+              "onContext:appleContainer.cliFound"
+            ]
+          },
+          {
+            "id": "service",
+            "title": "%walkthrough.service.title%",
+            "description": "%walkthrough.service.description%",
+            "media": {
+              "svg": "resources/walkthrough/service.svg",
+              "altText": "%walkthrough.service.title%"
+            },
+            "completionEvents": [
+              "onContext:appleContainer.serviceRunning"
+            ]
+          },
+          {
+            "id": "run",
+            "title": "%walkthrough.run.title%",
+            "description": "%walkthrough.run.description%",
+            "media": {
+              "svg": "resources/walkthrough/run.svg",
+              "altText": "%walkthrough.run.title%"
+            },
+            "completionEvents": [
+              "onCommand:appleContainer.image.run"
+            ]
+          },
+          {
+            "id": "remote",
+            "title": "%walkthrough.remote.title%",
+            "description": "%walkthrough.remote.description%",
+            "media": {
+              "svg": "resources/walkthrough/remote.svg",
+              "altText": "%walkthrough.remote.title%"
+            },
+            "completionEvents": [
+              "onCommand:appleContainer.container.openRemoteSsh"
+            ]
+          },
+          {
+            "id": "devcontainer",
+            "title": "%walkthrough.devcontainer.title%",
+            "description": "%walkthrough.devcontainer.description%",
+            "media": {
+              "svg": "resources/walkthrough/devcontainer.svg",
+              "altText": "%walkthrough.devcontainer.title%"
+            },
+            "completionEvents": [
+              "onCommand:appleContainer.devcontainer.addConfig",
+              "onCommand:appleContainer.devcontainer.open"
+            ]
+          }
+        ]
+      }
+    ]
   },
   "scripts": {
     "vscode:prepublish": "node esbuild.mjs --production && npm --prefix webview-ui run build",

@@ -307,6 +307,8 @@ describe('Apple Container e2e', function () {
         names.container,
         `${names.container}-run`,
         `${names.container}-rm`,
+        `${names.container}-keep`,
+        `${names.container}-exits`,
         `${names.project}-web`,
         `${names.project}-worker`,
         names.edit,
@@ -314,15 +316,15 @@ describe('Apple Container e2e', function () {
         names.volumeApp,
       ])
       .catch(ignore);
-    await api?.cli
-      .run([
-        'volume',
-        'delete',
-        names.editVolume,
-        names.volumeFs,
-        names.volumeRestore,
-      ])
-      .catch(ignore);
+    // One by one: `volume delete` of several deletes none of them when one does not exist, as after a run of only
+    // some of the tests (E2E_GREP)
+    for (const volume of [
+      names.editVolume,
+      names.volumeFs,
+      names.volumeRestore,
+    ]) {
+      await api?.cli.run(['volume', 'delete', volume]).catch(ignore);
+    }
     const snapshots = (await api?.cli.listImages().catch(() => [])) ?? [];
     for (const image of snapshots.filter(i =>
       i.reference.includes(`${names.edit}-snapshot`),
@@ -1054,6 +1056,115 @@ describe('Apple Container e2e', function () {
     }
   });
 
+  it('filters the Containers view, starts a container with the workspace and reports one that stops on its own', async function () {
+    this.timeout(4 * 60_000);
+    const keep = `${names.container}-keep`;
+    const exits = `${names.container}-exits`;
+    await api.cli.run(
+      ['run', '--detach', '--name', keep, IMAGE, 'sleep', '3600'],
+      {timeoutMs: 120_000},
+    );
+    const find = async (id: string) =>
+      (await children(api.views.containers)).find(n => n.resource.id === id);
+    const shown = async () =>
+      (await api.views.containers.getChildren()).map(n => String(n.label));
+    await waitFor('container to run', async () =>
+      (await find(keep))?.contextValue === 'container.running'
+        ? true
+        : undefined,
+    );
+
+    // Filter: every word must match, here the name and the state
+    answerInputs(`${keep} RUNNING`);
+    await vscode.commands.executeCommand('appleContainer.containers.filter');
+    assert.deepStrictEqual(await shown(), [keep]);
+    assert.strictEqual(api.views.containers.filter, `${keep} RUNNING`);
+    answerInputs('no-such-container-anywhere');
+    await vscode.commands.executeCommand('appleContainer.containers.filter');
+    assert.deepStrictEqual(await shown(), ['Nothing matches the filter.']);
+    await vscode.commands.executeCommand(
+      'appleContainer.containers.clearFilter',
+    );
+    assert.ok(await find(keep));
+
+    // Running only hides it once it is stopped
+    await vscode.commands.executeCommand(
+      'appleContainer.container.stop',
+      await find(keep),
+    );
+    assert.strictEqual((await find(keep))?.contextValue, 'container.stopped');
+    await vscode.commands.executeCommand(
+      'appleContainer.containers.showRunningOnly',
+    );
+    assert.ok(!(await shown()).includes(keep));
+    await vscode.commands.executeCommand('appleContainer.containers.showAll');
+
+    // Start with the workspace: marked in the view, and started by what opening the workspace runs
+    await vscode.commands.executeCommand(
+      'appleContainer.container.autoStart.enable',
+      await find(keep),
+    );
+    let node = await find(keep);
+    assert.strictEqual(node?.contextValue, 'container.stopped.auto');
+    assert.match(String(node?.description), /starts with the workspace/);
+    assert.deepStrictEqual(api.autoStart.ids(), [keep]);
+    await api.autoStart.run();
+    node = await find(keep);
+    assert.strictEqual(node?.contextValue, 'container.running.auto');
+    await vscode.commands.executeCommand(
+      'appleContainer.container.autoStart.disable',
+      node,
+    );
+    assert.strictEqual((await find(keep))?.contextValue, 'container.running');
+    assert.deepStrictEqual(api.autoStart.ids(), []);
+
+    // A container that ends on its own is reported; one stopped through the extension is not
+    const settings = vscode.workspace.getConfiguration('appleContainer');
+    await settings.update(
+      'notifyOnExit',
+      true,
+      vscode.ConfigurationTarget.Global,
+    );
+    try {
+      const warnings: string[] = [];
+      stub('showWarningMessage', async (message: string) => {
+        warnings.push(message);
+        return undefined;
+      });
+      await api.cli.run(
+        ['run', '--detach', '--name', exits, IMAGE, 'sleep', '15'],
+        {timeoutMs: 120_000},
+      );
+      await waitFor(
+        'the notification of the stopped container',
+        async () =>
+          warnings.includes(`Container ${exits} stopped.`) ? true : undefined,
+        90_000,
+      );
+      await vscode.commands.executeCommand(
+        'appleContainer.container.stop',
+        await find(keep),
+      );
+      // Two polls later nothing was said about it
+      await new Promise(r => setTimeout(r, 12_000));
+      assert.deepStrictEqual(
+        warnings.filter(m => m.includes(keep)),
+        [],
+      );
+    } finally {
+      await settings.update(
+        'notifyOnExit',
+        false,
+        vscode.ConfigurationTarget.Global,
+      );
+    }
+    await api.cli.run(['delete', '--force', keep, exits]);
+
+    // The walkthrough opens
+    await vscode.commands.executeCommand('appleContainer.getStarted');
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  });
+
   it('stops, starts, inspects and deletes a container', async () => {
     await api.cli.run(
       ['run', '--detach', '--name', names.container, IMAGE, 'sleep', '3600'],
@@ -1179,14 +1290,16 @@ describe('Apple Container e2e', function () {
     assert.deepStrictEqual(await childLabels(api.views.containers, web), [
       'Volumes',
       'Ports',
+      'Files',
     ]);
-    // A running container always has Ports, for the ports it listens on without publishing them
+    // A running container always has Ports, for the ports it listens on without publishing them, and Files
     assert.strictEqual(
       worker.collapsibleState,
       vscode.TreeItemCollapsibleState.Collapsed,
     );
     assert.deepStrictEqual(await childLabels(api.views.containers, worker), [
       'Ports',
+      'Files',
     ]);
     const [workerPorts] = await api.views.containers.getChildren(worker);
     // Nothing published or listening: a note instead of an empty section
