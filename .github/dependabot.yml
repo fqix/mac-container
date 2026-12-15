@@ -3,7 +3,9 @@
 #
 # @types/vscode is not bumped: it must not be newer than engines.vscode, or
 # vsce refuses to package. @devcontainers/cli gets its own pull request because
-# the build patches its bundle and fails until the patch is rechecked.
+# the build patches its bundle and fails until the patch is rechecked. React,
+# React DOM and their types move together: npm refuses a react that does not
+# match react-dom's peer range.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -17,6 +19,8 @@ updates:
     groups:
       devcontainers-cli:
         patterns: ['@devcontainers/cli']
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
       npm:
         patterns: ['*']
         update-types: [minor, patch]
