@@ -10,12 +10,12 @@
   },
   "dependencies": {
     "chart.js": "4.6.3",
-    "react": "18.3.1",
+    "react": "19.3.1",
     "react-chartjs-2": "6.0.0",
     "react-dom": "18.3.1"
   },
   "devDependencies": {
-    "@types/react": "18.3.31",
+    "@types/react": "19.3.3",
     "@types/react-dom": "18.3.7",
     "@vitejs/plugin-react": "6.3.1",
     "typescript": "7.0.2",
