@@ -74,7 +74,7 @@ Manifest strings live in `package.nls*.json` and runtime strings in `l10n/bundle
 - Run `npm test` (and `npm run test:e2e` for changes that touch the CLI or Remote-SSH) before opening a pull request.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
 - Add a line to `CHANGELOG.md` for user-visible changes.
-- Pull requests are merged by comments, as in Prow: a maintainer writes `/lgtm` after a review and `/approve` to merge. Once both labels are on and the checks pass, the pull request is rebase-merged; a new push takes `lgtm` off again.
+- Pull requests are merged by comments, as in Prow: a maintainer writes `/lgtm` after a review (github-actions then approves the pull request) and `/approve` to merge. Once both labels are on and the checks pass, the pull request is rebase-merged; a new push takes `lgtm` off again.
 
 ## Releasing
 
