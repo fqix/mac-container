@@ -1,0 +1,36 @@
+# Weekly version updates for the npm packages (root and webview-ui) and the
+# actions the workflows use.
+#
+# @types/vscode is not bumped: it must not be newer than engines.vscode, or
+# vsce refuses to package. @devcontainers/cli gets its own pull request because
+# the build patches its bundle and fails until the patch is rechecked.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /webview-ui
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: '@types/vscode'
+    groups:
+      devcontainers-cli:
+        patterns: ['@devcontainers/cli']
+      npm:
+        patterns: ['*']
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+      include: scope
