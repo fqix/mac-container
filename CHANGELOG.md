@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.17.0
 
 - Tested with `container` 1.8.0; the README now notes that 1.8.0 gives the space of deleted files back every hour by itself, so **Reclaim Disk Space** is for getting it back right away
 - Restartable cluster nodes whose kernel cannot use the nftables backend switch to legacy iptables, as the nodes of `container cluster` do since container 1.8.0 (clusters created from this version on)
+- The bundled Dev Containers CLI is updated to `@devcontainers/cli` 0.92.0
 
 ## 0.16.0
 
