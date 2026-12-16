@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "Dosyaları buraya yükle...",
   "command.volumeFile.download": "İndir...",
   "command.mount.openVolume": "Birimi Gezgin'de aç",
-  "config.notifyOnExit": "Bir kapsayıcı kendiliğinden durduğunda **Günlükleri görüntüle** ve **Başlat** seçenekleriyle bildirim gösterir. Uzantı üzerinden yapılan durdurmalar bildirilmez. `container` 1.7.1 çıkış kodu bildirmez, bu yüzden normal çıkış ile çökme aynı görünür.",
+  "config.notifyOnExit": "Bir kapsayıcı kendiliğinden durduğunda **Günlükleri görüntüle** ve **Başlat** seçenekleriyle bildirim gösterir. Uzantı üzerinden yapılan durdurmalar bildirilmez. `container` 1.8.0 çıkış kodu bildirmez, bu yüzden normal çıkış ile çökme aynı görünür.",
   "command.container.autoStart.enable": "Bu çalışma alanıyla başlat",
   "command.container.autoStart.disable": "Bu çalışma alanıyla başlatma",
   "command.view.filter": "Filtrele...",

@@ -488,7 +488,7 @@
   "Restartable cluster": "다시 시작할 수 있는 클러스터",
   "Its nodes are containers this extension creates: stop and start the cluster, also after the Mac restarts.": "노드는 이 확장이 만드는 컨테이너입니다. 클러스터를 중지하고 시작할 수 있으며, Mac을 다시 시작한 후에도 다시 시작할 수 있습니다.",
   "container cluster": "container cluster",
-  "Created by `container cluster create`, which can share the local image store. container 1.7.1 cannot stop and start it.": "`container cluster create`로 만들며 로컬 이미지 저장소를 공유할 수 있습니다. container 1.7.1에서는 중지하고 시작할 수 없습니다.",
+  "Created by `container cluster create`, which can share the local image store. container 1.8.0 cannot stop and start it.": "`container cluster create`로 만들며 로컬 이미지 저장소를 공유할 수 있습니다. container 1.8.0에서는 중지하고 시작할 수 없습니다.",
   "Kind of cluster": "클러스터 종류",
   "Cluster {0} is ready. To use it with kubectl, write its kubeconfig from the Kubernetes view.": "클러스터 {0}이(가) 준비되었습니다. kubectl로 사용하려면 Kubernetes 보기에서 kubeconfig를 기록하세요.",
   "Its {0} node containers are deleted with everything in the cluster.": "노드 컨테이너 {0}개가 클러스터의 모든 내용과 함께 삭제됩니다.",

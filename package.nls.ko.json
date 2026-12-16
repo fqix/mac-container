@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "여기에 파일 업로드...",
   "command.volumeFile.download": "다운로드...",
   "command.mount.openVolume": "탐색기에서 볼륨 열기",
-  "config.notifyOnExit": "컨테이너가 스스로 중지되면 알림을 표시하고 **로그 보기**와 **시작**을 바로 실행할 수 있습니다. 확장을 통해 중지한 경우는 알리지 않습니다. `container` 1.7.1은 종료 코드를 알려 주지 않으므로 정상 종료와 충돌을 구분할 수 없습니다.",
+  "config.notifyOnExit": "컨테이너가 스스로 중지되면 알림을 표시하고 **로그 보기**와 **시작**을 바로 실행할 수 있습니다. 확장을 통해 중지한 경우는 알리지 않습니다. `container` 1.8.0은 종료 코드를 알려 주지 않으므로 정상 종료와 충돌을 구분할 수 없습니다.",
   "command.container.autoStart.enable": "이 작업 영역과 함께 시작",
   "command.container.autoStart.disable": "이 작업 영역과 함께 시작 안 함",
   "command.view.filter": "필터...",

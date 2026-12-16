@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "Fazer upload de arquivos aqui...",
   "command.volumeFile.download": "Baixar...",
   "command.mount.openVolume": "Abrir volume no Explorador",
-  "config.notifyOnExit": "Mostra uma notificação quando um contêiner para sozinho, com **Ver logs** e **Iniciar**. Paradas feitas pela extensão não são notificadas. O `container` 1.7.1 não informa o código de saída, então uma saída normal e uma falha parecem iguais.",
+  "config.notifyOnExit": "Mostra uma notificação quando um contêiner para sozinho, com **Ver logs** e **Iniciar**. Paradas feitas pela extensão não são notificadas. O `container` 1.8.0 não informa o código de saída, então uma saída normal e uma falha parecem iguais.",
   "command.container.autoStart.enable": "Iniciar com este workspace",
   "command.container.autoStart.disable": "Não iniciar com este workspace",
   "command.view.filter": "Filtrar...",

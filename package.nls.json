@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "Upload Files Here...",
   "command.volumeFile.download": "Download...",
   "command.mount.openVolume": "Open Volume in Explorer",
-  "config.notifyOnExit": "Show a notification when a container stops on its own, with **View Logs** and **Start**. Stops made through the extension are not reported. `container` 1.7.1 reports no exit code, so a clean exit and a crash look the same.",
+  "config.notifyOnExit": "Show a notification when a container stops on its own, with **View Logs** and **Start**. Stops made through the extension are not reported. `container` 1.8.0 reports no exit code, so a clean exit and a crash look the same.",
   "command.container.autoStart.enable": "Start with This Workspace",
   "command.container.autoStart.disable": "Don't Start with This Workspace",
   "command.view.filter": "Filter...",

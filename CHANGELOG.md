@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Tested with `container` 1.8.0; the README now notes that 1.8.0 gives the space of deleted files back every hour by itself, so **Reclaim Disk Space** is for getting it back right away
+- Restartable cluster nodes whose kernel cannot use the nftables backend switch to legacy iptables, as the nodes of `container cluster` do since container 1.8.0 (clusters created from this version on)
+
 ## 0.16.0
 
 - **Save as Image...** commits a running or stopped container's filesystem changes to a new image (`container commit`), and **Export to tar...** exports a container's root filesystem as a tar archive (`container export`)

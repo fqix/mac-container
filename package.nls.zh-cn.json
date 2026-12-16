@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "上传文件到此处...",
   "command.volumeFile.download": "下载...",
   "command.mount.openVolume": "在资源管理器中打开卷",
-  "config.notifyOnExit": "容器自行停止时弹出通知，可以直接**查看日志**或**启动**。通过扩展执行的停止不会提醒。`container` 1.7.1 不提供退出码，所以分不出正常退出和崩溃。",
+  "config.notifyOnExit": "容器自行停止时弹出通知，可以直接**查看日志**或**启动**。通过扩展执行的停止不会提醒。`container` 1.8.0 不提供退出码，所以分不出正常退出和崩溃。",
   "command.container.autoStart.enable": "随此工作区启动",
   "command.container.autoStart.disable": "不再随此工作区启动",
   "command.view.filter": "筛选...",

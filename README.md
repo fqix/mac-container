@@ -34,7 +34,7 @@
 |---|---|
 | Hardware | Mac with Apple silicon |
 | macOS | 26 or later, as apple/container requires |
-| `container` CLI | [apple/container](https://github.com/apple/container/releases), tested with 1.7.1 |
+| `container` CLI | [apple/container](https://github.com/apple/container/releases), tested with 1.8.0 |
 | Editor | VS Code 1.90 or later, or Cursor |
 | Optional | [container-compose](https://github.com/mcrich23/container-compose); the Remote - SSH extension; `kubectl` (downloaded on request) |
 
@@ -52,11 +52,11 @@ Then open **Apple Container** in the activity bar; if the service is stopped, st
 
 - Start, stop, restart, kill, delete and prune; **Attach Shell**, **View Logs**, **Upload Files...** / **Download...**, **Save as Image...** (`container commit`) and **Export to tar...** (`container export`).
 - **Start with This Workspace** marks the containers a workspace needs: they start when it opens, since Apple `container` has no restart policy. If the service is not running, you are asked before it is started.
-- A container that stops on its own shows a notification with **View Logs** and **Start**. Stops made through the extension are not reported, and `appleContainer.notifyOnExit` turns the notifications off. They rely on polling, so there are none with `appleContainer.refreshInterval` set to `0`. `container` 1.7.1 reports no exit code, so a clean exit and a crash look the same.
+- A container that stops on its own shows a notification with **View Logs** and **Start**. Stops made through the extension are not reported, and `appleContainer.notifyOnExit` turns the notifications off. They rely on polling, so there are none with `appleContainer.refreshInterval` set to `0`. `container` 1.8.0 reports no exit code, so a clean exit and a crash look the same.
 - **Filter...** in the title bar of the Containers, Images and Volumes views narrows them by name, image, label, compose project or, for volumes, the containers that mount them. The Containers view can also show running containers only. Filters are remembered per workspace.
 - Expand a container for its **Volumes** and **Ports**, including ports it listens on without publishing them.
 - **Files** of a running container: browse its filesystem in the view, click a file to edit it and save it back into the container. **Open Folder in Explorer...** adds a container folder to the workspace (`apple-container://<id>/<path>`), where you can create, rename, delete and drag files. Everything runs through `container exec` as the container's own user, in place, so edited files keep their owner and mode; the image needs `sh`, and files over 64 MB are downloaded instead.
-- **Reclaim Disk Space** gives the space of files deleted inside a running container back to the Mac (`container clean`, which trims its filesystem and writable volumes); without it the container's disk image keeps its size. **System Overview** does it for all running containers.
+- **Reclaim Disk Space** gives the space of files deleted inside a running container back to the Mac (`container clean`, which trims its filesystem and writable volumes); container 1.8.0 also does this for every running container once an hour (earlier versions never do), so this is for getting the space back right away. **System Overview** does it for all running containers.
 - **Show Stats** for live CPU, memory, network and disk charts.
 
   ![Live stats charts](docs/media/stats.gif)
@@ -75,7 +75,7 @@ Then open **Apple Container** in the activity bar; if the service is stopped, st
 
 ### Machines
 
-A machine of `container machine` (container 1.7.1) is a persistent Linux environment that boots the image's `/sbin/init`, with an account matching your Mac user and your Mac home directory mounted at the same path. The **Machines** view lists them.
+A machine of `container machine` (container 1.8.0) is a persistent Linux environment that boots the image's `/sbin/init`, with an account matching your Mac user and your Mac home directory mounted at the same path. The **Machines** view lists them.
 
 - **New Machine...** picks an image (it must have `/sbin/init`, such as `alpine:latest`; type a reference to pull it), a name, CPUs, memory and how the home directory is mounted.
 - **Open Shell** / **Open Root Shell** open a login shell, in the terminal's folder when it is under your home directory; a stopped machine boots first.
@@ -83,12 +83,12 @@ A machine of `container machine` (container 1.7.1) is a persistent Linux environ
 
 ### Kubernetes clusters
 
-Clusters created with `container cluster` (container 1.7.1) and restartable clusters have their own Activity Bar icon.
+Clusters created with `container cluster` (container 1.8.0) and restartable clusters have their own Activity Bar icon.
 
 **Create Kubernetes Cluster...** offers two kinds:
 
 - **Restartable cluster**: its nodes are containers the extension creates (`<name>-control-plane`, `<name>-worker-<n>`), so **Start Cluster** and **Stop Cluster** in the title bar work, also after the Mac restarts; a plain `container start` of its nodes works too. The API server is published on the default network's gateway only (`192.168.64.1:6550` and up), not on the network. Like kind, it installs local-path-provisioner with the default StorageClass `standard`; volumes live on the node's disk and survive restarts. The nodes are left out of the Containers view, and **Prune** keeps stopped ones; `container prune` in a terminal would delete them. No shared image store.
-- **container cluster**: `container cluster create`, which can share the local image store but cannot be stopped and started with container 1.7.1.
+- **container cluster**: `container cluster create`, which can share the local image store but cannot be stopped and started with container 1.8.0.
 
 Both ask for the Kubernetes version: the kindest/node image `container cluster` uses by default (v1.35.5), or one of the images the latest kind release lists (read from its GitHub release notes, pinned by digest); type another node image reference to use that, e.g. an older version from v1.31 on.
 
@@ -126,7 +126,7 @@ No configuration yet? **Add Dev Container Configuration...** (Command Palette or
 
 ## Limitations
 
-Each Apple `container` container is its own lightweight VM, not a process on a shared Docker daemon (checked against 1.7.1). Docker options without an equivalent are dropped with a warning in `devcontainer.json`.
+Each Apple `container` container is its own lightweight VM, not a process on a shared Docker daemon (checked against 1.8.0). Docker options without an equivalent are dropped with a warning in `devcontainer.json`.
 
 | Docker option | In Apple `container` |
 |---|---|

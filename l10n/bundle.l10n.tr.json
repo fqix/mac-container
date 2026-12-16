@@ -488,7 +488,7 @@
   "Restartable cluster": "Yeniden başlatılabilir küme",
   "Its nodes are containers this extension creates: stop and start the cluster, also after the Mac restarts.": "Düğümleri bu uzantının oluşturduğu kapsayıcılardır: küme durdurulup başlatılabilir, Mac yeniden başlatıldıktan sonra da.",
   "container cluster": "container cluster",
-  "Created by `container cluster create`, which can share the local image store. container 1.7.1 cannot stop and start it.": "Yerel görüntü deposunu paylaşabilen `container cluster create` ile oluşturulur. container 1.7.1 onu durdurup başlatamaz.",
+  "Created by `container cluster create`, which can share the local image store. container 1.8.0 cannot stop and start it.": "Yerel görüntü deposunu paylaşabilen `container cluster create` ile oluşturulur. container 1.8.0 onu durdurup başlatamaz.",
   "Kind of cluster": "Küme türü",
   "Cluster {0} is ready. To use it with kubectl, write its kubeconfig from the Kubernetes view.": "{0} kümesi hazır. kubectl ile kullanmak için Kubernetes görünümünden kubeconfig dosyasını yazın.",
   "Its {0} node containers are deleted with everything in the cluster.": "{0} düğüm kapsayıcısı, kümedeki her şeyle birlikte silinir.",

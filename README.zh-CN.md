@@ -34,7 +34,7 @@
 |---|---|
 | 硬件 | 搭载 Apple 芯片的 Mac |
 | macOS | 26 或更高，与 apple/container 的要求一致 |
-| `container` CLI | [apple/container](https://github.com/apple/container/releases)，已在 1.7.1 上测试 |
+| `container` CLI | [apple/container](https://github.com/apple/container/releases)，已在 1.8.0 上测试 |
 | 编辑器 | VS Code 1.90 及以上，或 Cursor |
 | 可选 | [container-compose](https://github.com/mcrich23/container-compose)；Remote - SSH 扩展；`kubectl`（缺少时可下载） |
 
@@ -52,11 +52,11 @@
 
 - 启动、停止、重启、强制终止、删除和清理；**打开 Shell**、**查看日志**、**上传文件...** / **下载...**、**保存为镜像...**（`container commit`）和 **导出为 tar...**（`container export`）。
 - **随此工作区启动**：标记工作区需要的容器，打开工作区时自动启动（Apple `container` 没有重启策略）。服务没有运行时会先询问，不会直接启动服务。
-- 容器自行停止时弹出通知，可以直接 **查看日志** 或 **启动**。通过扩展执行的停止不会提醒，`appleContainer.notifyOnExit` 可以关闭通知。通知依赖轮询，`appleContainer.refreshInterval` 设为 `0` 时不会有。`container` 1.7.1 不提供退出码，所以分不出正常退出和崩溃。
+- 容器自行停止时弹出通知，可以直接 **查看日志** 或 **启动**。通过扩展执行的停止不会提醒，`appleContainer.notifyOnExit` 可以关闭通知。通知依赖轮询，`appleContainer.refreshInterval` 设为 `0` 时不会有。`container` 1.8.0 不提供退出码，所以分不出正常退出和崩溃。
 - 容器、镜像、卷三个视图标题栏里的 **筛选...** 可以按名称、镜像、标签、compose 项目过滤，卷还可以按挂载它的容器过滤。容器视图另外可以只显示运行中的容器。筛选条件按工作区记住。
 - 展开容器可看到 **卷** 和 **端口**，包括容器内在监听但未发布的端口。
 - 运行中容器的 **文件**：在视图里浏览容器的文件系统，点击文件即可编辑，保存后直接写回容器。**在资源管理器中打开文件夹...** 把容器里的目录加入工作区（`apple-container://<id>/<path>`），可以新建、重命名、删除和拖拽文件。所有操作都以容器自身的用户通过 `container exec` 原地完成，编辑后的文件保留原有的属主和权限；镜像里需要有 `sh`，超过 64 MB 的文件请改用下载。
-- **回收磁盘空间** 把运行中容器里已删除文件占用的空间还给 Mac（`container clean`，对容器的文件系统和可写卷执行 trim）；不回收的话，容器的磁盘镜像不会变小。**系统概览** 可以对所有运行中的容器一起回收。
+- **回收磁盘空间** 把运行中容器里已删除文件占用的空间还给 Mac（`container clean`，对容器的文件系统和可写卷执行 trim）；container 1.8.0 每小时也会对所有运行中的容器自动做一次（更早的版本不会），这里用于立刻回收。**系统概览** 可以对所有运行中的容器一起回收。
 - **查看资源用量** 显示 CPU、内存、网络和磁盘的实时图表。
 
   ![实时资源用量图表](docs/media/stats.gif)
@@ -75,7 +75,7 @@
 
 ### Machine
 
-`container machine`（container 1.7.1）创建的 machine 是一个持久的 Linux 环境：启动镜像自带的 `/sbin/init`，账户与你的 Mac 用户一致，Mac 主目录挂载到相同路径。**Machine** 视图列出所有 machine。
+`container machine`（container 1.8.0）创建的 machine 是一个持久的 Linux 环境：启动镜像自带的 `/sbin/init`，账户与你的 Mac 用户一致，Mac 主目录挂载到相同路径。**Machine** 视图列出所有 machine。
 
 - **新建 Machine...** 依次选择镜像（必须带有 `/sbin/init`，例如 `alpine:latest`；输入镜像引用可直接拉取）、名称、CPU、内存和主目录挂载方式。
 - **打开 Shell** / **以 root 打开 Shell** 打开登录 shell；终端所在文件夹在主目录下时，从同一路径开始。已停止的 machine 会先启动。
@@ -83,12 +83,12 @@
 
 ### Kubernetes 集群
 
-用 `container cluster`（container 1.7.1）创建的集群和可重启集群在 Activity Bar 上有单独的图标。
+用 `container cluster`（container 1.8.0）创建的集群和可重启集群在 Activity Bar 上有单独的图标。
 
 **创建 Kubernetes 集群...** 提供两种集群：
 
 - **可重启集群**：节点是扩展创建的容器（`<name>-control-plane`、`<name>-worker-<n>`），标题栏的 **启动集群**、**停止集群** 可用，Mac 重启后也能再启动；直接 `container start` 节点也可以。API server 只发布在默认网络的网关上（`192.168.64.1:6550` 起），局域网访问不到。和 kind 一样会安装 local-path-provisioner 和默认 StorageClass `standard`，卷保存在节点磁盘上，重启后仍在。节点不在容器视图中显示，**Prune** 会保留已停止的节点；但在终端执行 `container prune` 会把它们删掉。不支持共享镜像存储。
-- **container cluster**：即 `container cluster create`，可以共享本地镜像存储，但 container 1.7.1 无法停止和启动它。
+- **container cluster**：即 `container cluster create`，可以共享本地镜像存储，但 container 1.8.0 无法停止和启动它。
 
 两种集群都可以选择 Kubernetes 版本：默认是 `container cluster` 使用的 kindest/node 镜像（v1.35.5），也可以选择 kind 最新版本发布说明里列出的镜像（从 GitHub Release 读取，按 digest 固定）；还可以输入其他节点镜像引用，例如 v1.31 起的更早版本。
 
@@ -126,7 +126,7 @@
 
 ## 已知限制
 
-Apple `container` 的每个容器都是独立的轻量虚拟机，而不是共享 Docker daemon 的进程（基于 1.7.1 核实）。`devcontainer.json` 中没有对应能力的 Docker 选项会被丢弃并给出警告。
+Apple `container` 的每个容器都是独立的轻量虚拟机，而不是共享 Docker daemon 的进程（基于 1.8.0 核实）。`devcontainer.json` 中没有对应能力的 Docker 选项会被丢弃并给出警告。
 
 | Docker 选项 | Apple `container` 中 |
 |---|---|

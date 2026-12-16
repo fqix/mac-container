@@ -488,7 +488,7 @@
   "Restartable cluster": "Restartovatelný cluster",
   "Its nodes are containers this extension creates: stop and start the cluster, also after the Mac restarts.": "Jeho uzly jsou kontejnery, které vytváří toto rozšíření: cluster lze zastavit a spustit, i po restartu Macu.",
   "container cluster": "container cluster",
-  "Created by `container cluster create`, which can share the local image store. container 1.7.1 cannot stop and start it.": "Vytvořený příkazem `container cluster create`, který může sdílet místní úložiště obrazů. container 1.7.1 ho neumí zastavit a spustit.",
+  "Created by `container cluster create`, which can share the local image store. container 1.8.0 cannot stop and start it.": "Vytvořený příkazem `container cluster create`, který může sdílet místní úložiště obrazů. container 1.8.0 ho neumí zastavit a spustit.",
   "Kind of cluster": "Druh clusteru",
   "Cluster {0} is ready. To use it with kubectl, write its kubeconfig from the Kubernetes view.": "Cluster {0} je připravený. Chcete-li ho používat s kubectl, zapište jeho kubeconfig ze zobrazení Kubernetes.",
   "Its {0} node containers are deleted with everything in the cluster.": "Jeho kontejnery uzlů ({0}) se odstraní se vším, co je v clusteru.",

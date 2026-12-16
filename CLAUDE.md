@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A VS Code / Cursor extension (`fqix.apple-container-tools`) that manages containers of Apple's `container` CLI (apple/container, tested with 1.7.1). It ships only for `darwin-arm64` (Apple silicon, macOS 26) and is `extensionKind: ["ui"]`: it always runs on the Mac, also in remote windows. Behaviour of the `container` CLI should be checked against its 1.7.1 source/help, not assumed from Docker.
+A VS Code / Cursor extension (`fqix.apple-container-tools`) that manages containers of Apple's `container` CLI (apple/container, tested with 1.8.0). It ships only for `darwin-arm64` (Apple silicon, macOS 26) and is `extensionKind: ["ui"]`: it always runs on the Mac, also in remote windows. Behaviour of the `container` CLI should be checked against its 1.8.0 source/help, not assumed from Docker.
 
 ## Commands
 
