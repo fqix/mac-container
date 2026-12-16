@@ -167,7 +167,7 @@ export function registerClusterCommands(ctx: CommandContext): void {
     const containerKind = {
       label: vscode.l10n.t('container cluster'),
       detail: vscode.l10n.t(
-        'Created by `container cluster create`, which can share the local image store. container 1.7.1 cannot stop and start it.',
+        'Created by `container cluster create`, which can share the local image store. container 1.8.0 cannot stop and start it.',
       ),
       clusterKind: 'container' as const,
     };
@@ -237,7 +237,7 @@ export function registerClusterCommands(ctx: CommandContext): void {
       refresh();
       return;
     }
-    // --shared-image-store fails right away when this build lacks cluster-shim (Homebrew's 1.7.1), so only offer it
+    // --shared-image-store fails right away when this build lacks cluster-shim (Homebrew's 1.7.1 and 1.8.0), so only offer it
     // when the helper is there
     const {installRoot} = await cli.systemStatus();
     let sharedImageStore = false;

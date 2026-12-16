@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "Dateien hierher hochladen...",
   "command.volumeFile.download": "Herunterladen...",
   "command.mount.openVolume": "Volume im Explorer öffnen",
-  "config.notifyOnExit": "Zeigt eine Benachrichtigung, wenn ein Container von selbst stoppt, mit **Protokolle anzeigen** und **Starten**. Über die Erweiterung ausgelöste Stopps werden nicht gemeldet. `container` 1.7.1 meldet keinen Exitcode, daher sehen ein sauberes Ende und ein Absturz gleich aus.",
+  "config.notifyOnExit": "Zeigt eine Benachrichtigung, wenn ein Container von selbst stoppt, mit **Protokolle anzeigen** und **Starten**. Über die Erweiterung ausgelöste Stopps werden nicht gemeldet. `container` 1.8.0 meldet keinen Exitcode, daher sehen ein sauberes Ende und ein Absturz gleich aus.",
   "command.container.autoStart.enable": "Mit diesem Arbeitsbereich starten",
   "command.container.autoStart.disable": "Nicht mit diesem Arbeitsbereich starten",
   "command.view.filter": "Filtern...",

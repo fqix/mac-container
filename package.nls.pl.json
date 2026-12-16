@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "Przekaż pliki tutaj...",
   "command.volumeFile.download": "Pobierz...",
   "command.mount.openVolume": "Otwórz wolumin w Eksploratorze",
-  "config.notifyOnExit": "Pokazuje powiadomienie, gdy kontener zatrzyma się sam, z akcjami **Wyświetl dzienniki** i **Uruchom**. Zatrzymania wykonane przez rozszerzenie nie są zgłaszane. `container` 1.7.1 nie podaje kodu zakończenia, więc zwykłe zakończenie i awaria wyglądają tak samo.",
+  "config.notifyOnExit": "Pokazuje powiadomienie, gdy kontener zatrzyma się sam, z akcjami **Wyświetl dzienniki** i **Uruchom**. Zatrzymania wykonane przez rozszerzenie nie są zgłaszane. `container` 1.8.0 nie podaje kodu zakończenia, więc zwykłe zakończenie i awaria wyglądają tak samo.",
   "command.container.autoStart.enable": "Uruchamiaj z tym obszarem roboczym",
   "command.container.autoStart.disable": "Nie uruchamiaj z tym obszarem roboczym",
   "command.view.filter": "Filtruj...",

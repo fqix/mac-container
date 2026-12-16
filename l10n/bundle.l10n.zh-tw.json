@@ -488,7 +488,7 @@
   "Restartable cluster": "可重新啟動的叢集",
   "Its nodes are containers this extension creates: stop and start the cluster, also after the Mac restarts.": "節點是本擴充功能建立的容器：可以停止和啟動叢集，Mac 重新開機後也能再啟動。",
   "container cluster": "container cluster",
-  "Created by `container cluster create`, which can share the local image store. container 1.7.1 cannot stop and start it.": "由 `container cluster create` 建立，可以共用本機映像存放區。container 1.7.1 無法停止和啟動它。",
+  "Created by `container cluster create`, which can share the local image store. container 1.8.0 cannot stop and start it.": "由 `container cluster create` 建立，可以共用本機映像存放區。container 1.8.0 無法停止和啟動它。",
   "Kind of cluster": "叢集類型",
   "Cluster {0} is ready. To use it with kubectl, write its kubeconfig from the Kubernetes view.": "叢集 {0} 已就緒。若要用 kubectl 存取，請在 Kubernetes 檢視中寫出它的 kubeconfig。",
   "Its {0} node containers are deleted with everything in the cluster.": "它的 {0} 個節點容器會連同叢集中的所有內容一起刪除。",

@@ -488,7 +488,7 @@
   "Restartable cluster": "Klaster z możliwością ponownego uruchomienia",
   "Its nodes are containers this extension creates: stop and start the cluster, also after the Mac restarts.": "Jego węzły to kontenery tworzone przez to rozszerzenie: klaster można zatrzymywać i uruchamiać, także po ponownym uruchomieniu Maca.",
   "container cluster": "container cluster",
-  "Created by `container cluster create`, which can share the local image store. container 1.7.1 cannot stop and start it.": "Tworzony przez `container cluster create`, który może współdzielić lokalny magazyn obrazów. container 1.7.1 nie potrafi go zatrzymać i uruchomić.",
+  "Created by `container cluster create`, which can share the local image store. container 1.8.0 cannot stop and start it.": "Tworzony przez `container cluster create`, który może współdzielić lokalny magazyn obrazów. container 1.8.0 nie potrafi go zatrzymać i uruchomić.",
   "Kind of cluster": "Rodzaj klastra",
   "Cluster {0} is ready. To use it with kubectl, write its kubeconfig from the Kubernetes view.": "Klaster {0} jest gotowy. Aby używać go z kubectl, zapisz jego kubeconfig z widoku Kubernetes.",
   "Its {0} node containers are deleted with everything in the cluster.": "Jego kontenery węzłów ({0}) zostaną usunięte wraz z całą zawartością klastra.",

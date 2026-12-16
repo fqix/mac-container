@@ -1,4 +1,5 @@
 import * as assert from 'assert';
+import {execFileSync} from 'child_process';
 
 import type {ContainerSummary} from '../../src/models/types';
 import {
@@ -149,6 +150,19 @@ describe('restartableCluster', () => {
       /kubeadm init phase certs apiserver --config \/etc\/kubernetes\/kubeadm-config\.yaml/,
     );
     assert.match(NODE_BOOT_SCRIPT, /exec "\$@"\n$/);
+  });
+
+  it('falls back to legacy iptables before the MSS rules', () => {
+    const probe = NODE_BOOT_SCRIPT.indexOf(
+      'if ! /usr/sbin/iptables-nft -t mangle -S',
+    );
+    const rules = NODE_BOOT_SCRIPT.indexOf('/usr/sbin/iptables -t mangle -C');
+    assert.ok(probe >= 0 && probe < rules);
+    assert.match(
+      NODE_BOOT_SCRIPT,
+      /update-alternatives --set iptables \/usr\/sbin\/iptables-legacy\n.*update-alternatives --set ip6tables \/usr\/sbin\/ip6tables-legacy\n/,
+    );
+    execFileSync('sh', ['-n', '-c', NODE_BOOT_SCRIPT]);
   });
 
   it('writes a kubeadm configuration with the API host as endpoint', () => {

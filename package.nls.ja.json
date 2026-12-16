@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "ここにファイルをアップロード...",
   "command.volumeFile.download": "ダウンロード...",
   "command.mount.openVolume": "エクスプローラーでボリュームを開く",
-  "config.notifyOnExit": "コンテナーが自分で停止したときに通知を表示し、**ログを表示**や**起動**をすぐに実行できます。拡張機能から行った停止は通知されません。`container` 1.7.1 は終了コードを報告しないため、正常終了とクラッシュは区別できません。",
+  "config.notifyOnExit": "コンテナーが自分で停止したときに通知を表示し、**ログを表示**や**起動**をすぐに実行できます。拡張機能から行った停止は通知されません。`container` 1.8.0 は終了コードを報告しないため、正常終了とクラッシュは区別できません。",
   "command.container.autoStart.enable": "このワークスペースと一緒に起動",
   "command.container.autoStart.disable": "このワークスペースと一緒に起動しない",
   "command.view.filter": "フィルター...",

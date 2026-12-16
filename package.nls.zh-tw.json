@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "上傳檔案到這裡...",
   "command.volumeFile.download": "下載...",
   "command.mount.openVolume": "在檔案總管中開啟磁碟區",
-  "config.notifyOnExit": "容器自行停止時顯示通知，可以直接**檢視記錄**或**啟動**。透過擴充功能執行的停止不會通知。`container` 1.7.1 不提供結束代碼，因此無法分辨正常結束與當機。",
+  "config.notifyOnExit": "容器自行停止時顯示通知，可以直接**檢視記錄**或**啟動**。透過擴充功能執行的停止不會通知。`container` 1.8.0 不提供結束代碼，因此無法分辨正常結束與當機。",
   "command.container.autoStart.enable": "隨此工作區啟動",
   "command.container.autoStart.disable": "不再隨此工作區啟動",
   "command.view.filter": "篩選...",

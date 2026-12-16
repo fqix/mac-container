@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "Téléverser des fichiers ici...",
   "command.volumeFile.download": "Télécharger...",
   "command.mount.openVolume": "Ouvrir le volume dans l’Explorateur",
-  "config.notifyOnExit": "Affiche une notification lorsqu’un conteneur s’arrête de lui-même, avec **Afficher les journaux** et **Démarrer**. Les arrêts effectués via l’extension ne sont pas signalés. `container` 1.7.1 ne donne pas de code de sortie : une fin normale et un plantage se présentent de la même façon.",
+  "config.notifyOnExit": "Affiche une notification lorsqu’un conteneur s’arrête de lui-même, avec **Afficher les journaux** et **Démarrer**. Les arrêts effectués via l’extension ne sont pas signalés. `container` 1.8.0 ne donne pas de code de sortie : une fin normale et un plantage se présentent de la même façon.",
   "command.container.autoStart.enable": "Démarrer avec cet espace de travail",
   "command.container.autoStart.disable": "Ne plus démarrer avec cet espace de travail",
   "command.view.filter": "Filtrer...",

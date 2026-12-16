@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "Nahrát soubory sem...",
   "command.volumeFile.download": "Stáhnout...",
   "command.mount.openVolume": "Otevřít svazek v Průzkumníkovi",
-  "config.notifyOnExit": "Zobrazí oznámení, když se kontejner zastaví sám, s akcemi **Zobrazit protokoly** a **Spustit**. Zastavení provedená přes rozšíření se neoznamují. `container` 1.7.1 nehlásí ukončovací kód, takže běžné ukončení a pád vypadají stejně.",
+  "config.notifyOnExit": "Zobrazí oznámení, když se kontejner zastaví sám, s akcemi **Zobrazit protokoly** a **Spustit**. Zastavení provedená přes rozšíření se neoznamují. `container` 1.8.0 nehlásí ukončovací kód, takže běžné ukončení a pád vypadají stejně.",
   "command.container.autoStart.enable": "Spouštět s tímto pracovním prostorem",
   "command.container.autoStart.disable": "Nespouštět s tímto pracovním prostorem",
   "command.view.filter": "Filtrovat...",

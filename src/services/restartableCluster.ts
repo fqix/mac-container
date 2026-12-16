@@ -79,7 +79,9 @@ export function kindnetManifestPath(installRoot: string): string {
 /**
  * Runs as the node container's command on every boot, then execs /sbin/init (systemd), like the cluster plugin's node
  * entrypoint. Expects MC_ROLE and MC_API_HOST in the environment.
- * - Re-applies the network settings a reboot loses (sysctls, TCP MSS clamping for the 1280 MTU).
+ * - Re-applies the network settings a reboot loses (sysctls, TCP MSS clamping for the 1280 MTU). Like the cluster
+ *   plugin of container 1.8.0 (LinuxNodeProvisioner.iptablesSetupScript), a node whose kernel cannot use the nftables
+ *   backend switches iptables and ip6tables to their legacy variants first, which Kubernetes then uses as well.
  * - Points MC_API_HOST at the default gateway, also in kubelet's per-pod copies of /etc/hosts (hostNetwork pods such
  *   as kube-proxy get a copy when the pod is created and keep it across node restarts).
  * - On the control plane, rewrites the previous node address and regenerates the API server certificate.
@@ -90,6 +92,11 @@ mount --make-rshared /
 sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
 sysctl -w net.bridge.bridge-nf-call-iptables=1 >/dev/null 2>&1 || true
 sysctl -w net.bridge.bridge-nf-call-ip6tables=1 >/dev/null 2>&1 || true
+if ! /usr/sbin/iptables-nft -t mangle -S >/dev/null 2>&1; then
+  log "nftables is not usable, switching to legacy iptables"
+  /usr/bin/update-alternatives --set iptables /usr/sbin/iptables-legacy
+  /usr/bin/update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
+fi
 for chain in OUTPUT FORWARD; do
   /usr/sbin/iptables -t mangle -C $chain -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1220 2>/dev/null ||
     /usr/sbin/iptables -t mangle -A $chain -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1220

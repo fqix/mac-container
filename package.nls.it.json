@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "Carica file qui...",
   "command.volumeFile.download": "Scarica...",
   "command.mount.openVolume": "Apri volume in Esplora risorse",
-  "config.notifyOnExit": "Mostra una notifica quando un container si arresta da solo, con **Visualizza log** e **Avvia**. Gli arresti eseguiti tramite l'estensione non vengono segnalati. `container` 1.7.1 non riporta il codice di uscita, quindi un'uscita regolare e un arresto anomalo appaiono uguali.",
+  "config.notifyOnExit": "Mostra una notifica quando un container si arresta da solo, con **Visualizza log** e **Avvia**. Gli arresti eseguiti tramite l'estensione non vengono segnalati. `container` 1.8.0 non riporta il codice di uscita, quindi un'uscita regolare e un arresto anomalo appaiono uguali.",
   "command.container.autoStart.enable": "Avvia con questa area di lavoro",
   "command.container.autoStart.disable": "Non avviare con questa area di lavoro",
   "command.view.filter": "Filtra...",

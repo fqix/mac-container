@@ -180,7 +180,7 @@
   "command.volumeFile.upload": "Cargar archivos aquí...",
   "command.volumeFile.download": "Descargar...",
   "command.mount.openVolume": "Abrir volumen en el Explorador",
-  "config.notifyOnExit": "Muestra una notificación cuando un contenedor se detiene por sí solo, con **Ver registros** e **Iniciar**. Las detenciones hechas desde la extensión no se notifican. `container` 1.7.1 no informa del código de salida, así que una salida normal y un fallo se ven igual.",
+  "config.notifyOnExit": "Muestra una notificación cuando un contenedor se detiene por sí solo, con **Ver registros** e **Iniciar**. Las detenciones hechas desde la extensión no se notifican. `container` 1.8.0 no informa del código de salida, así que una salida normal y un fallo se ven igual.",
   "command.container.autoStart.enable": "Iniciar con esta área de trabajo",
   "command.container.autoStart.disable": "No iniciar con esta área de trabajo",
   "command.view.filter": "Filtrar...",
