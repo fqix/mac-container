@@ -116,6 +116,8 @@
   "command.cluster.switch": "切換叢集...",
   "command.cluster.start": "啟動叢集",
   "command.cluster.stop": "停止叢集",
+  "command.cluster.addWorker": "新增 worker 節點...",
+  "command.clusterNode.remove": "移除節點...",
   "command.cluster.delete": "刪除叢集...",
   "command.cluster.writeConfig": "寫入 Kubeconfig...",
   "command.cluster.copyContext": "複製內容名稱",

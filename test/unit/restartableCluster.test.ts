@@ -13,7 +13,9 @@ import {
   joinArgs,
   kindnetManifestPath,
   kubeadmConfig,
+  memoryMib,
   networkGateway,
+  nextWorkerIndex,
   NODE_BOOT_SCRIPT,
   nodeRunArgs,
   pickApiPort,
@@ -189,6 +191,29 @@ describe('restartableCluster', () => {
       '192.168.64.1',
       '6550',
     ]);
+  });
+
+  it('numbers a new worker past every one there is', () => {
+    assert.strictEqual(nextWorkerIndex('dev', ['dev-control-plane']), 1);
+    assert.strictEqual(
+      nextWorkerIndex('dev', [
+        'dev-worker-1',
+        'dev-worker-10',
+        // Other clusters and containers
+        'dev-worker-x-worker-30',
+        'dev-2-worker-40',
+        'dev-worker-50a',
+      ]),
+      11,
+    );
+  });
+
+  it('reads memory sizes, which need a unit', () => {
+    assert.strictEqual(memoryMib('4g'), 4096);
+    assert.strictEqual(memoryMib(' 1536M '), 1536);
+    for (const size of ['', '4', '0g', '1.5g', '4gb', '-1g']) {
+      assert.strictEqual(memoryMib(size), undefined, size);
+    }
   });
 
   it('imports images from stdin with the snapshotter of the kubelet', () => {

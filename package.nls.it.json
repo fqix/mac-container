@@ -116,6 +116,8 @@
   "command.cluster.switch": "Cambia cluster...",
   "command.cluster.start": "Avvia cluster",
   "command.cluster.stop": "Arresta cluster",
+  "command.cluster.addWorker": "Aggiungi worker...",
+  "command.clusterNode.remove": "Rimuovi nodo...",
   "command.cluster.delete": "Elimina cluster...",
   "command.cluster.writeConfig": "Scrivi kubeconfig...",
   "command.cluster.copyContext": "Copia nome del contesto",

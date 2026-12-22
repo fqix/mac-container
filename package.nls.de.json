@@ -116,6 +116,8 @@
   "command.cluster.switch": "Cluster wechseln...",
   "command.cluster.start": "Cluster starten",
   "command.cluster.stop": "Cluster stoppen",
+  "command.cluster.addWorker": "Worker hinzufügen...",
+  "command.clusterNode.remove": "Knoten entfernen...",
   "command.cluster.delete": "Cluster löschen...",
   "command.cluster.writeConfig": "Kubeconfig schreiben...",
   "command.cluster.copyContext": "Kontextnamen kopieren",

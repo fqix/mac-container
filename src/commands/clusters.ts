@@ -32,6 +32,7 @@ import {followLogs, openShell} from './containers';
 import {
   createRestartableCluster,
   deleteRestartableCluster,
+  pickNodeSizes,
   registerRestartableClusterCommands,
 } from './restartableCluster';
 
@@ -225,7 +226,22 @@ export function registerClusterCommands(ctx: CommandContext): void {
       return;
     }
     if (kind.clusterKind === 'restartable') {
-      if (await createRestartableCluster(ctx, name, workers.count, nodeImage)) {
+      const sizes = await pickNodeSizes(
+        title,
+        workers.count ? ['controlPlane', 'worker'] : ['controlPlane'],
+      );
+      if (!sizes) {
+        return;
+      }
+      if (
+        await createRestartableCluster(
+          ctx,
+          name,
+          workers.count,
+          nodeImage,
+          sizes,
+        )
+      ) {
         await ctx.views.clusters.select(name);
         void vscode.window.showInformationMessage(
           vscode.l10n.t(

@@ -116,6 +116,8 @@
   "command.cluster.switch": "Przełącz klaster...",
   "command.cluster.start": "Uruchom klaster",
   "command.cluster.stop": "Zatrzymaj klaster",
+  "command.cluster.addWorker": "Dodaj węzeł worker...",
+  "command.clusterNode.remove": "Usuń węzeł...",
   "command.cluster.delete": "Usuń klaster...",
   "command.cluster.writeConfig": "Zapisz kubeconfig...",
   "command.cluster.copyContext": "Kopiuj nazwę kontekstu",

@@ -359,6 +359,7 @@ describe('Apple Container e2e', function () {
         names.ipgrab,
         `${names.cluster}-control-plane`,
         `${names.cluster}-worker-1`,
+        `${names.cluster}-worker-2`,
         ...Object.values(names.singleClusters).map(
           cluster => `${cluster}-control-plane`,
         ),
@@ -2549,9 +2550,16 @@ describe('Apple Container e2e', function () {
     const picked = scriptQuickPick('v1.35.5');
     stub(
       'showQuickPick',
-      async (items: readonly {clusterKind?: string; count?: number}[]) =>
+      async (
+        items: readonly {
+          clusterKind?: string;
+          count?: number;
+          custom?: boolean;
+        }[],
+      ) =>
         items.find(i => i.clusterKind === 'restartable') ??
-        items.find(i => i.count === 1),
+        items.find(i => i.count === 1) ??
+        items.find(i => i.custom === false),
     );
     stub('showInformationMessage', async () => undefined);
     await vscode.commands.executeCommand('appleContainer.cluster.create');
@@ -2625,6 +2633,83 @@ describe('Apple Container e2e', function () {
       ],
       {timeoutMs: 150_000},
     );
+
+    // Add a smaller second worker, run a pod there, and remove it again: the pod moves to the first worker
+    await show();
+    const second = `${name}-worker-2`;
+    stub('showQuickPick', async (items: readonly {custom?: boolean}[]) =>
+      items.find(i => i.custom),
+    );
+    answerInputs('1', '1G');
+    await vscode.commands.executeCommand('appleContainer.cluster.addWorker');
+    assert.strictEqual(await readyNodes(), 3);
+    const [added] = parseJson(
+      await api.cli.inspect('container', [second]),
+    ) as any[];
+    assert.strictEqual(added.configuration.resources.cpus, 1);
+    assert.strictEqual(
+      added.configuration.resources.memoryInBytes,
+      1024 * 1024 * 1024,
+    );
+    await api.cli.run([
+      ...kubectl,
+      'create',
+      'deployment',
+      'e2e-move',
+      `--image=${names.loaded.replace('docker.io/library/', '')}`,
+      '--',
+      'sleep',
+      '3600',
+    ]);
+    await show();
+    const workerNode = async (id: string) => {
+      const [section] = await api.views.clusters.getChildren();
+      const node = (await api.views.clusters.getChildren(section)).find(
+        n => n.label === id,
+      );
+      assert.ok(node, `${id} not shown`);
+      return node;
+    };
+    assert.match(
+      String((await workerNode(second)).contextValue),
+      /^clusterNode\.running\.schedulable\.worker$/,
+    );
+    assert.match(
+      String((await workerNode(controlPlane)).contextValue),
+      /^clusterNode\.running\.schedulable$/,
+    );
+    confirmAll();
+    await vscode.commands.executeCommand(
+      'appleContainer.clusterNode.remove',
+      await workerNode(second),
+    );
+    assert.ok(!(await api.cli.listContainers()).some(c => c.id === second));
+    assert.strictEqual(await readyNodes(), 2);
+    assert.ok(
+      !(await api.cli.run([...kubectl, 'get', 'nodes'])).includes(second),
+    );
+    // The image is on the first worker only
+    await api.cli.run(
+      [
+        ...kubectl,
+        'rollout',
+        'status',
+        'deployment/e2e-move',
+        '--timeout=120s',
+      ],
+      {timeoutMs: 150_000},
+    );
+
+    // A removal that got no further than deleting the Node can be tried again
+    answerInputs('1', '1G');
+    await vscode.commands.executeCommand('appleContainer.cluster.addWorker');
+    await api.cli.run([...kubectl, 'delete', 'node', second]);
+    await show();
+    await vscode.commands.executeCommand(
+      'appleContainer.clusterNode.remove',
+      await workerNode(second),
+    );
+    assert.ok(!(await api.cli.listContainers()).some(c => c.id === second));
 
     // Stop, take the control plane's address, start: the cluster comes back on new addresses
     await show();
@@ -2714,9 +2799,16 @@ describe('Apple Container e2e', function () {
       const picked = scriptQuickPick(`${minor}.`);
       stub(
         'showQuickPick',
-        async (items: readonly {clusterKind?: string; count?: number}[]) =>
+        async (
+          items: readonly {
+            clusterKind?: string;
+            count?: number;
+            custom?: boolean;
+          }[],
+        ) =>
           items.find(i => i.clusterKind === 'restartable') ??
-          items.find(i => i.count === 0),
+          items.find(i => i.count === 0) ??
+          items.find(i => i.custom === false),
       );
       stub('showInformationMessage', async () => undefined);
       await vscode.commands.executeCommand('appleContainer.cluster.create');

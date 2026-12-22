@@ -618,6 +618,17 @@
         "icon": "$(debug-start)"
       },
       {
+        "command": "appleContainer.cluster.addWorker",
+        "title": "%command.cluster.addWorker%",
+        "category": "%category%",
+        "icon": "$(add)"
+      },
+      {
+        "command": "appleContainer.clusterNode.remove",
+        "title": "%command.clusterNode.remove%",
+        "category": "%category%"
+      },
+      {
         "command": "appleContainer.cluster.stop",
         "title": "%command.cluster.stop%",
         "category": "%category%",
@@ -1455,6 +1466,14 @@
         {
           "command": "appleContainer.cluster.start",
           "when": "!remoteName && (appleContainer.clusterKind == restartable && appleContainer.clusterState != running)"
+        },
+        {
+          "command": "appleContainer.cluster.addWorker",
+          "when": "!remoteName && (appleContainer.clusterKind == restartable && appleContainer.clusterState != stopped)"
+        },
+        {
+          "command": "appleContainer.clusterNode.remove",
+          "when": "false"
         },
         {
           "command": "appleContainer.cluster.stop",
@@ -2483,18 +2502,33 @@
         },
         {
           "command": "appleContainer.k8s.cordon",
-          "when": "viewItem == clusterNode.running.schedulable",
+          "when": "viewItem =~ /^clusterNode\\.running\\.schedulable/",
           "group": "1_node@1"
         },
         {
           "command": "appleContainer.k8s.uncordon",
-          "when": "viewItem == clusterNode.running.cordoned",
+          "when": "viewItem =~ /^clusterNode\\.running\\.cordoned/",
           "group": "1_node@1"
         },
         {
           "command": "appleContainer.k8s.drain",
-          "when": "viewItem =~ /^clusterNode\\.running\\./",
+          "when": "viewItem =~ /^clusterNode\\.running\\.(schedulable|cordoned)/",
           "group": "1_node@2"
+        },
+        {
+          "command": "appleContainer.cluster.addWorker",
+          "when": "viewItem == k8s.section.nodes && appleContainer.clusterKind == restartable && appleContainer.clusterState != stopped",
+          "group": "inline@1"
+        },
+        {
+          "command": "appleContainer.cluster.addWorker",
+          "when": "viewItem == k8s.section.nodes && appleContainer.clusterKind == restartable && appleContainer.clusterState != stopped",
+          "group": "1_node@1"
+        },
+        {
+          "command": "appleContainer.clusterNode.remove",
+          "when": "viewItem =~ /^clusterNode(\\..+)?\\.worker$/",
+          "group": "9_delete@1"
         },
         {
           "command": "appleContainer.k8s.portForward.open",

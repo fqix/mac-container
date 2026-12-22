@@ -885,6 +885,13 @@ export class ClustersProvider extends ResourceProvider<ClusterSummary> {
       : k8s
         ? `clusterNode.running.${k8s.unschedulable ? 'cordoned' : 'schedulable'}`
         : 'clusterNode.running';
+    // Only a restartable cluster can lose a node, and never its control plane
+    if (
+      cluster.kind === 'restartable' &&
+      !node.roles.includes('control-plane')
+    ) {
+      item.contextValue += '.worker';
+    }
     const healthy = running(node.status) && (k8s ? k8s.ready : true);
     item.iconPath = new vscode.ThemeIcon(
       node.roles.includes('control-plane') ? 'server-process' : 'server',

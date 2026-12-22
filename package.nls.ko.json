@@ -116,6 +116,8 @@
   "command.cluster.switch": "클러스터 전환...",
   "command.cluster.start": "클러스터 시작",
   "command.cluster.stop": "클러스터 중지",
+  "command.cluster.addWorker": "워커 추가...",
+  "command.clusterNode.remove": "노드 제거...",
   "command.cluster.delete": "클러스터 삭제...",
   "command.cluster.writeConfig": "Kubeconfig 기록...",
   "command.cluster.copyContext": "컨텍스트 이름 복사",
