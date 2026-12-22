@@ -1529,6 +1529,7 @@ describe('Apple Container e2e', function () {
     const before = await inspect();
     const current = settingsFromConfig(before.configuration, [], []);
 
+    const editSocket = path.join(os.tmpdir(), `${names.edit}.sock`);
     const snapshot = await recreateContainer(
       api.cli,
       before,
@@ -1554,6 +1555,10 @@ describe('Apple Container e2e', function () {
         cpus: '2',
         memory: '768M',
         workdir: '/tmp',
+        useInit: true,
+        capAdd: ['NET_ADMIN'],
+        dns: ['1.1.1.1'],
+        sockets: [`${editSocket}:/tmp/e2e.sock`],
       },
       true,
     );
@@ -1595,6 +1600,17 @@ describe('Apple Container e2e', function () {
       after.configuration.initProcess.environment.includes('E2E_MODE=edited'),
     );
     assert.strictEqual(after.configuration.resources.cpus, 2);
+    // The advanced ones too, and the form reads them back
+    const advanced = settingsFromConfig(after.configuration, [], []);
+    assert.deepStrictEqual(
+      [advanced.useInit, advanced.ssh, advanced.dns, advanced.sockets],
+      [true, false, ['1.1.1.1'], [`${editSocket}:/tmp/e2e.sock`]],
+    );
+    assert.match(advanced.capAdd.join(), /NET_ADMIN$/);
+    assert.match(
+      await api.cli.run(['exec', names.edit, 'cat', '/etc/resolv.conf']),
+      /nameserver 1\.1\.1\.1/,
+    );
     assert.strictEqual(
       after.configuration.resources.memoryInBytes,
       768 * 1024 * 1024,

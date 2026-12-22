@@ -1,6 +1,9 @@
 // The container settings shown in the run / edit form, converted to and from `container run` arguments.
 // No vscode dependency. Field layout of the inspect configuration follows apple/container 1.7.1.
 
+import {lstat} from 'fs/promises';
+import {isIP} from 'net';
+
 import type {RunPreset} from './runPresets';
 import type {ContainerMount, PortMapping} from '../models/types';
 
@@ -23,6 +26,22 @@ export interface ContainerSettings {
   user: string;
   /** Empty means the image default */
   workdir: string;
+  /** `--ssh`: forward this Mac's SSH agent socket */
+  ssh: boolean;
+  rosetta: boolean;
+  /** `--read-only`: read-only root filesystem */
+  readOnly: boolean;
+  /** `--init`: an init process that forwards signals and reaps processes */
+  useInit: boolean;
+  /** Nested virtualization */
+  virtualization: boolean;
+  /** e.g. CAP_NET_ADMIN, NET_ADMIN or ALL */
+  capAdd: string[];
+  capDrop: string[];
+  /** IP addresses of name servers; empty means the default */
+  dns: string[];
+  /** Unix sockets of the container published on this Mac, as <host path>:<container path> */
+  sockets: string[];
 }
 
 export const EMPTY_SETTINGS: ContainerSettings = {
@@ -35,6 +54,15 @@ export const EMPTY_SETTINGS: ContainerSettings = {
   shmSize: '',
   user: '',
   workdir: '',
+  ssh: false,
+  rosetta: false,
+  readOnly: false,
+  useInit: false,
+  virtualization: false,
+  capAdd: [],
+  capDrop: [],
+  dns: [],
+  sockets: [],
 };
 
 /** The editable settings of an existing container, from its inspect configuration */
@@ -67,6 +95,21 @@ export function settingsFromConfig(
     shmSize: sizeSpec(config.shmSize),
     user: userSpec,
     workdir: init.workingDirectory ?? '',
+    ssh: !!config.ssh,
+    rosetta: !!config.rosetta,
+    readOnly: !!config.readOnly,
+    useInit: !!config.useInit,
+    virtualization: !!config.virtualization,
+    capAdd: [...(config.capAdd ?? [])],
+    capDrop: [...(config.capDrop ?? [])],
+    dns: [...(config.dns?.nameservers ?? [])],
+    sockets: (config.publishedSockets ?? []).flatMap((socket: Json) => {
+      const host = socket.hostPath?.path ?? socket.hostPath;
+      const container = socket.containerPath?.path ?? socket.containerPath;
+      return typeof host === 'string' && typeof container === 'string'
+        ? [`${host}:${container}`]
+        : [];
+    }),
   };
 }
 
@@ -127,6 +170,29 @@ export function settingsArgs(settings: ContainerSettings): string[] {
   }
   for (const mount of settings.mounts) {
     args.push(...mountArgs(mount));
+  }
+  const flags: [boolean, string][] = [
+    [settings.ssh, '--ssh'],
+    [settings.rosetta, '--rosetta'],
+    [settings.readOnly, '--read-only'],
+    [settings.useInit, '--init'],
+    [settings.virtualization, '--virtualization'],
+  ];
+  for (const [on, flag] of flags) {
+    if (on) {
+      args.push(flag);
+    }
+  }
+  const lists: [string[], string][] = [
+    [settings.capAdd, '--cap-add'],
+    [settings.capDrop, '--cap-drop'],
+    [settings.dns, '--dns'],
+    [settings.sockets, '--publish-socket'],
+  ];
+  for (const [values, flag] of lists) {
+    for (const value of values) {
+      args.push(flag, value);
+    }
   }
   return args;
 }
@@ -241,10 +307,14 @@ export type ProblemReason =
   | 'memory'
   | 'shmSize'
   | 'workdir'
+  | 'capability'
+  | 'dns'
+  | 'socket'
   | 'name';
 
 export interface SettingsProblem {
-  section: 'ports' | 'mounts' | 'env' | 'resources' | 'process' | 'name';
+  section:
+    'ports' | 'mounts' | 'env' | 'resources' | 'process' | 'advanced' | 'name';
   /** Zero-based row index within the section */
   index: number;
   reason: ProblemReason;
@@ -323,7 +393,45 @@ export function validateSettings(
   if (settings.workdir && !settings.workdir.startsWith('/')) {
     problems.push({section: 'process', index: 0, reason: 'workdir'});
   }
+  const advanced = (reason: ProblemReason, valid: boolean) => {
+    if (!valid) {
+      problems.push({section: 'advanced', index: 0, reason});
+    }
+  };
+  advanced(
+    'capability',
+    [...settings.capAdd, ...settings.capDrop].every(cap =>
+      /^[A-Z][A-Z_]*$/i.test(cap),
+    ),
+  );
+  advanced(
+    'dns',
+    settings.dns.every(server => isIP(server) !== 0),
+  );
+  advanced(
+    'socket',
+    settings.sockets.every(socket => /^\/[^:]+:\/[^:]+$/.test(socket)),
+  );
   return problems;
+}
+
+/**
+ * Host paths of published sockets where something other than a socket is: container 1.8.0 replaces it without asking,
+ * so a mistyped path would destroy a file.
+ */
+export async function occupiedSocketPaths(
+  sockets: string[],
+): Promise<string[]> {
+  const paths = sockets.map(socket => socket.slice(0, socket.indexOf(':')));
+  const occupied = await Promise.all(
+    paths.map(path =>
+      lstat(path).then(
+        stat => !stat.isSocket(),
+        () => false,
+      ),
+    ),
+  );
+  return paths.filter((_, i) => occupied[i]);
 }
 
 /** Messages exchanged with the container form webview (webview-ui/src/views/ContainerForm.tsx) */

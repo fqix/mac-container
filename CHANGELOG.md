@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The run and edit forms have an **Advanced** section: SSH agent forwarding, Rosetta, read-only root filesystem, init process, nested virtualization, capabilities, DNS servers and published sockets
 - **Load into Cluster...** on an image copies it into every node of a running restartable cluster, like `kind load`, so pods can use locally built images without a registry
 - Actions above the code: **Build Image...** in Dockerfiles, **Compose Up** and **Compose Down** in compose files, **Apply to Cluster** in Kubernetes manifests
 
