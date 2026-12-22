@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.0
 
 - The run and edit forms have an **Advanced** section: SSH agent forwarding, Rosetta, read-only root filesystem, init process, nested virtualization, capabilities, DNS servers and published sockets
 - **Load into Cluster...** on an image copies it into every node of a running restartable cluster, like `kind load`, so pods can use locally built images without a registry
