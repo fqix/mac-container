@@ -36,3 +36,11 @@ export class ReadonlyDocumentProvider
     this.emitter.dispose();
   }
 }
+
+/** Saves `uri` if it is open with unsaved changes: the CLI reads files from disk */
+export async function saveIfOpen(uri: vscode.Uri): Promise<void> {
+  const open = vscode.workspace.textDocuments.find(
+    doc => doc.isDirty && doc.uri.toString() === uri.toString(),
+  );
+  await open?.save();
+}

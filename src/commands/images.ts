@@ -17,6 +17,7 @@ import {
 } from '../services/containerSettings';
 import {generateContainerName} from '../utils/names';
 import {archiveFileName, schemeArgs} from '../utils/registry';
+import {saveIfOpen} from '../ui/documents';
 import {runCliTask} from '../ui/terminal';
 import type {ImageSummary} from '../models/types';
 import type {ImageNode} from '../views/images';
@@ -32,7 +33,7 @@ import {
 } from './common';
 import {loadImagesIntoCluster} from './restartableCluster';
 
-const DOCKERFILE_GLOB =
+export const DOCKERFILE_GLOB =
   '**/{Dockerfile,Containerfile,*.Dockerfile,*.Containerfile,Dockerfile.*,Containerfile.*}';
 
 export function registerImageCommands(ctx: CommandContext): void {
@@ -83,6 +84,7 @@ export function registerImageCommands(ctx: CommandContext): void {
         );
         return;
       }
+      await saveIfOpen(file);
       const onBuilt = (tag: string) => {
         ctx.views.images.refresh();
         // The build started the builder if it was not running

@@ -7,6 +7,7 @@ import {
   composeProjectName,
   isComposeFileName,
 } from '../services/compose';
+import {saveIfOpen} from '../ui/documents';
 import {runTask} from '../ui/terminal';
 import type {ContainerSummary} from '../models/types';
 import type {ComposeProjectNode} from '../views/containers';
@@ -136,6 +137,7 @@ export function registerComposeCommands(ctx: CommandContext): void {
     if (!executable) {
       return;
     }
+    await saveIfOpen(file);
     if (
       action === 'down' &&
       !(await confirm(

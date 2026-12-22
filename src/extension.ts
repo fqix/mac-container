@@ -17,6 +17,7 @@ import {
 } from './commands/devcontainer';
 import {registerDevContainerTemplateCommands} from './commands/devcontainerTemplates';
 import {registerExitWatch} from './commands/exitWatch';
+import {registerEditorLenses} from './commands/editorLenses';
 import {registerFileCommands} from './commands/files';
 import {registerFilterCommands} from './commands/filters';
 import {registerRemoteSshCommands} from './commands/remoteSsh';
@@ -265,6 +266,7 @@ export function activate(
   registerK8sCommands(ctx);
   registerHelmCommands(ctx);
   registerSystemCommands(ctx);
+  registerEditorLenses(ctx);
   const watchExits = registerExitWatch(ctx);
   const viewOf = (key: keyof typeof views) =>
     treeViews[Object.keys(views).indexOf(key)][0];

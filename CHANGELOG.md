@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Load into Cluster...** on an image copies it into every node of a running restartable cluster, like `kind load`, so pods can use locally built images without a registry
+- Actions above the code: **Build Image...** in Dockerfiles, **Compose Up** and **Compose Down** in compose files, **Apply to Cluster** in Kubernetes manifests
 
 ## 0.17.0
 
