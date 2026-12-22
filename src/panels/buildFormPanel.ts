@@ -16,6 +16,7 @@ import {
   validateBuildOptions,
 } from '../services/build';
 import type {ContainerCli} from '../services/cli';
+import {saveIfOpen} from '../ui/documents';
 import {runCliTask} from '../ui/terminal';
 import {describeError} from '../utils/i18n';
 import {webviewHtml, webviewRoot} from './webviewHtml';
@@ -155,6 +156,7 @@ export class BuildFormPanel implements vscode.Disposable {
     });
 
     this.post({type: 'busy', busy: true});
+    await saveIfOpen(this.dockerfile);
     const code = await runCliTask(
       this.cli,
       vscode.l10n.t('Build {0}', options.tag),

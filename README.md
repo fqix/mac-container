@@ -71,6 +71,7 @@ Then open **Apple Container** in the activity bar; if the service is stopped, st
 - Volumes: expand a volume to browse, edit and save its files, **Open in Explorer** (`apple-container-volume://<volume>/<path>`, also on a container's volume mount), upload and download files, and back up or restore `.tar.gz` / `.tar` archives (**Export Archive...** / **Import Volume Archive...**). Uses a running container that mounts the volume, or a short-lived helper container when none does.
 - Networks (NAT or host-only, with IPv6 subnets and labels), registry logins, and the BuildKit builder.
 - container-compose projects are grouped, with start, stop, delete and **Compose Up** / **Compose Down**.
+- Actions above the code: build a Dockerfile, bring a compose file up or down, apply a Kubernetes manifest to the shown cluster. `editor.codeLens` hides them.
 - The status bar starts or stops the service and opens the **System Overview** (versions, paths, disk usage with prune).
 
 ### Machines

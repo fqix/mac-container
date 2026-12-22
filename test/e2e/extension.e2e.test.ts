@@ -187,6 +187,16 @@ function confirmAll(): string[] {
   return seen;
 }
 
+/** The extension's CodeLenses of a document */
+async function ownLenses(uri: vscode.Uri): Promise<vscode.CodeLens[]> {
+  const lenses = await vscode.commands.executeCommand<vscode.CodeLens[]>(
+    'vscode.executeCodeLensProvider',
+    uri,
+    10,
+  );
+  return lenses.filter(l => l.command?.command.startsWith('appleContainer.'));
+}
+
 /** Resource nodes of a view; compose groups are expanded so their containers are included */
 async function children<T>(
   provider: ResourceProvider<T>,
@@ -1417,6 +1427,11 @@ describe('Apple Container e2e', function () {
       new TextDecoder().decode(await vscode.workspace.fs.readFile(file)),
       file.path,
     );
+    const doc = await vscode.workspace.openTextDocument(file);
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(file, doc.lineAt(doc.lineCount - 1).range.end, '\n# edited');
+    await vscode.workspace.applyEdit(edit);
+    assert.ok(doc.isDirty);
     await vscode.commands.executeCommand('appleContainer.compose.up', file);
     const group = await waitFor('compose project to appear', async () =>
       (await api.views.containers.getChildren()).find(
@@ -1427,6 +1442,9 @@ describe('Apple Container e2e', function () {
       (await api.views.containers.getChildren(group)).map(n => n.contextValue),
       ['container.running.compose'],
     );
+    // Unsaved edits were saved first, since container-compose reads the file from disk
+    assert.ok(!doc.isDirty);
+    assert.match(fs.readFileSync(file.fsPath, 'utf8'), /# edited$/);
 
     confirmAll();
     await vscode.commands.executeCommand('appleContainer.compose.down', group);
@@ -2354,6 +2372,28 @@ describe('Apple Container e2e', function () {
     await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
   });
 
+  it('shows actions above the code of a Dockerfile and a compose file', async () => {
+    const folder = vscode.workspace.workspaceFolders![0].uri;
+    for (const [name, line, commands] of [
+      ['Dockerfile', /^FROM/, ['appleContainer.image.build']],
+      [
+        'compose.yml',
+        /^services:/,
+        ['appleContainer.compose.up', 'appleContainer.compose.down'],
+      ],
+    ] as const) {
+      const uri = vscode.Uri.joinPath(folder, name);
+      const doc = await vscode.workspace.openTextDocument(uri);
+      const lenses = await ownLenses(uri);
+      assert.deepStrictEqual(
+        lenses.map(l => l.command?.command),
+        commands,
+      );
+      assert.match(doc.lineAt(lenses[0].range.start.line).text, line);
+      assert.strictEqual(String(lenses[0].command?.arguments?.[0]), `${uri}`);
+    }
+  });
+
   it('builds an image from the workspace Dockerfile', async function () {
     if (process.env.E2E_SKIP_BUILD) {
       this.skip();
@@ -2521,6 +2561,16 @@ describe('Apple Container e2e', function () {
       };
       assert.strictEqual(nodes.items.length, 2);
     }
+
+    // With a cluster shown, a manifest offers to be applied
+    await show();
+    const manifest = await vscode.workspace.openTextDocument({
+      language: 'yaml',
+      content: '# a comment\napiVersion: v1\nkind: ConfigMap\n',
+    });
+    const [lens] = await ownLenses(manifest.uri);
+    assert.strictEqual(lens?.command?.command, 'appleContainer.k8s.apply');
+    assert.strictEqual(lens.range.start.line, 1);
 
     // A local image loaded into the nodes runs without a registry; the pod runs on the worker
     await api.cli.run(['image', 'tag', IMAGE, names.loaded]);
