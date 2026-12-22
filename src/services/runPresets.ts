@@ -38,11 +38,11 @@ export function normalizePreset(value: unknown): RunPreset | undefined {
   ) as (keyof ContainerSettings)[]) {
     const empty = EMPTY_SETTINGS[key];
     const candidate = stored[key];
-    // Lists stay lists and texts stay texts, whatever was stored
+    // Lists stay lists, texts texts and switches switches, whatever was stored
     if (
       Array.isArray(empty)
         ? Array.isArray(candidate)
-        : typeof candidate === 'string'
+        : typeof candidate === typeof empty
     ) {
       (settings as Record<string, unknown>)[key] = candidate;
     }
@@ -55,8 +55,16 @@ export function normalizePreset(value: unknown): RunPreset | undefined {
       Number.isInteger(port.containerPort),
   );
   settings.mounts = settings.mounts.filter(isRecord);
-  settings.env = settings.env.filter(entry => typeof entry === 'string');
-  settings.networks = settings.networks.filter(n => typeof n === 'string');
+  for (const key of [
+    'env',
+    'networks',
+    'capAdd',
+    'capDrop',
+    'dns',
+    'sockets',
+  ] as const) {
+    settings[key] = settings[key].filter(entry => typeof entry === 'string');
+  }
   const run = isRecord(value.run) ? value.run : {};
   return {
     command: typeof value.command === 'string' ? value.command : '',

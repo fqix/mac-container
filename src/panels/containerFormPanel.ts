@@ -14,6 +14,7 @@ import {
   type FormFromWebview,
   type FormToWebview,
   mergeEnv,
+  occupiedSocketPaths,
   parseDotEnv,
   type SettingsProblem,
   settingsFromConfig,
@@ -374,9 +375,9 @@ export class ContainerFormPanel implements vscode.Disposable {
     settings: ContainerSettings,
     run?: RunOnlyOptions,
   ): Promise<void> {
-    const problems = validateSettings(settings, name, os.cpus().length);
+    const problems = await settingsProblems(settings, name);
     if (problems.length) {
-      this.post({type: 'problems', messages: problems.map(problemMessage)});
+      this.post({type: 'problems', messages: problems});
       return;
     }
     const finalName = name || this.suggestedName;
@@ -421,9 +422,9 @@ export class ContainerFormPanel implements vscode.Disposable {
     containerId: string,
     settings: ContainerSettings,
   ): Promise<void> {
-    const problems = validateSettings(settings, undefined, os.cpus().length);
+    const problems = await settingsProblems(settings);
     if (problems.length) {
-      this.post({type: 'problems', messages: problems.map(problemMessage)});
+      this.post({type: 'problems', messages: problems});
       return;
     }
     const item = await this.inspect(containerId);
@@ -522,6 +523,23 @@ export class ContainerFormPanel implements vscode.Disposable {
       initImage: vscode.l10n.t('Init image'),
       initImageHint: vscode.l10n.t(
         'The image of the VM init process (--init-image); empty uses the system default',
+      ),
+      advanced: vscode.l10n.t('Advanced'),
+      ssh: vscode.l10n.t('Forward the SSH agent of this Mac'),
+      rosetta: vscode.l10n.t('Run x86-64 programs with Rosetta'),
+      readOnlyRoot: vscode.l10n.t('Read-only root filesystem'),
+      useInit: vscode.l10n.t(
+        'Run an init process that forwards signals and reaps processes',
+      ),
+      virtualization: vscode.l10n.t(
+        'Nested virtualization (needs support from this Mac)',
+      ),
+      capAdd: vscode.l10n.t('Add capabilities'),
+      capDrop: vscode.l10n.t('Drop capabilities'),
+      dns: vscode.l10n.t('DNS servers'),
+      sockets: vscode.l10n.t('Published sockets'),
+      socketsHint: vscode.l10n.t(
+        'One host path:container path per line; a Unix socket of the container appears on this Mac',
       ),
       defaultValue: vscode.l10n.t('default'),
       process: vscode.l10n.t('Process'),
@@ -648,6 +666,23 @@ function settingVolumes(settings: ContainerSettings): string[] {
     .map(m => m.source.trim());
 }
 
+/** Messages for what is wrong with the settings, also on this Mac's disk; empty when they can be applied */
+export async function settingsProblems(
+  settings: ContainerSettings,
+  name?: string,
+): Promise<string[]> {
+  const problems = validateSettings(settings, name, os.cpus().length);
+  if (problems.length) {
+    return problems.map(problemMessage);
+  }
+  return (await occupiedSocketPaths(settings.sockets)).map(path =>
+    vscode.l10n.t(
+      '{0} already exists on this Mac and is not a socket; publishing a socket there would replace it.',
+      path,
+    ),
+  );
+}
+
 export function problemMessage(problem: SettingsProblem): string {
   const row = problem.index + 1;
   const where: Record<SettingsProblem['section'], string> = {
@@ -656,6 +691,7 @@ export function problemMessage(problem: SettingsProblem): string {
     env: vscode.l10n.t('Environment variable {0}', row),
     resources: vscode.l10n.t('Resources'),
     process: vscode.l10n.t('Process'),
+    advanced: vscode.l10n.t('Advanced'),
     name: vscode.l10n.t('Name'),
   };
   const reasons: Record<SettingsProblem['reason'], string> = {
@@ -680,6 +716,13 @@ export function problemMessage(problem: SettingsProblem): string {
       'shared memory must be a number with a K, M, G or T suffix',
     ),
     workdir: vscode.l10n.t('the working directory must be absolute'),
+    capability: vscode.l10n.t(
+      'capabilities are names such as NET_ADMIN, or ALL',
+    ),
+    dns: vscode.l10n.t('DNS servers must be IP addresses'),
+    socket: vscode.l10n.t(
+      'published sockets need two absolute paths, /host/path:/container/path',
+    ),
     name: vscode.l10n.t(
       'use letters, digits, _ . and -, starting with a letter or digit',
     ),

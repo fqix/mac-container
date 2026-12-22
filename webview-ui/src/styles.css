@@ -224,6 +224,14 @@ textarea {
   grid-column: 1 / -1;
 }
 
+details > summary {
+  cursor: pointer;
+}
+
+details > summary h2 {
+  display: inline-block;
+}
+
 .checks {
   display: flex;
   flex-wrap: wrap;

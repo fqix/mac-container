@@ -1,4 +1,7 @@
 import * as assert from 'assert';
+import {mkdtemp, rm, writeFile} from 'fs/promises';
+import * as net from 'net';
+import * as path from 'path';
 
 import {
   AUTO_REMOVE_LABEL,
@@ -6,6 +9,7 @@ import {
   EMPTY_SETTINGS,
   INIT_IMAGE_LABEL,
   mergeEnv,
+  occupiedSocketPaths,
   parseDotEnv,
   settingsFromConfig,
   sizeSpec,
@@ -14,6 +18,133 @@ import {
 import {buildRecreateArgs} from '../../src/services/recreate';
 
 describe('container settings', () => {
+  it('edits the advanced settings a container was created with', () => {
+    const config = {
+      id: 'web',
+      image: {reference: 'alpine'},
+      initProcess: {executable: 'sh', arguments: []},
+      ssh: true,
+      readOnly: true,
+      capAdd: ['CAP_NET_ADMIN'],
+      dns: {nameservers: ['1.1.1.1'], domain: 'lan', searchDomains: ['a.lan']},
+      publishedSockets: [
+        {hostPath: {path: '/tmp/a.sock'}, containerPath: '/run/a.sock'},
+      ],
+    };
+    const settings = settingsFromConfig(config, [], []);
+    assert.deepStrictEqual(
+      [
+        settings.ssh,
+        settings.readOnly,
+        settings.rosetta,
+        settings.capAdd,
+        settings.dns,
+        settings.sockets,
+      ],
+      [
+        true,
+        true,
+        false,
+        ['CAP_NET_ADMIN'],
+        ['1.1.1.1'],
+        ['/tmp/a.sock:/run/a.sock'],
+      ],
+    );
+    const count = (args: string[], flag: string) =>
+      args.filter(a => a === flag).length;
+    // Unchanged: each flag once, and the parts of DNS the form does not show
+    const same = buildRecreateArgs(config, settings, {start: true});
+    for (const flag of [
+      '--ssh',
+      '--read-only',
+      '--cap-add',
+      '--dns',
+      '--dns-domain',
+      '--dns-search',
+      '--publish-socket',
+    ]) {
+      assert.strictEqual(count(same, flag), 1, flag);
+    }
+    // Turned off in the form
+    const off = buildRecreateArgs(
+      config,
+      {
+        ...settings,
+        ssh: false,
+        readOnly: false,
+        capAdd: [],
+        dns: [],
+        sockets: [],
+      },
+      {start: true},
+    );
+    for (const flag of [
+      '--ssh',
+      '--read-only',
+      '--cap-add',
+      '--dns',
+      '--publish-socket',
+    ]) {
+      assert.strictEqual(count(off, flag), 0, flag);
+    }
+    // --no-dns stays until name servers are added
+    const noDns = {...config, dns: null};
+    const none = settingsFromConfig(noDns, [], []);
+    assert.strictEqual(
+      count(buildRecreateArgs(noDns, none, {start: true}), '--no-dns'),
+      1,
+    );
+    const added = buildRecreateArgs(
+      noDns,
+      {...none, dns: ['9.9.9.9']},
+      {start: true},
+    );
+    assert.strictEqual(count(added, '--no-dns'), 0);
+    assert.strictEqual(count(added, '--dns'), 1);
+  });
+
+  it('finds files a published socket would replace', async () => {
+    // A short path: a socket's is limited to 104 bytes
+    const dir = await mkdtemp('/tmp/act-');
+    const file = path.join(dir, 'notes.txt');
+    const socket = path.join(dir, 'old.sock');
+    await writeFile(file, 'keep');
+    const server = net.createServer();
+    await new Promise<void>(resolve => server.listen(socket, resolve));
+    try {
+      assert.deepStrictEqual(
+        await occupiedSocketPaths([
+          `${file}:/run/a.sock`,
+          `${socket}:/run/b.sock`,
+          `${dir}/new.sock:/run/c.sock`,
+          `${dir}:/run/d.sock`,
+        ]),
+        [file, dir],
+      );
+    } finally {
+      server.close();
+      await rm(dir, {recursive: true, force: true});
+    }
+  });
+
+  it('checks capabilities, DNS servers and published sockets', () => {
+    const reasons = (patch: Partial<typeof EMPTY_SETTINGS>) =>
+      validateSettings({...EMPTY_SETTINGS, ...patch}).map(p => p.reason);
+    assert.deepStrictEqual(
+      reasons({
+        capAdd: ['ALL', 'cap_net_raw'],
+        dns: ['1.1.1.1', '::1'],
+        sockets: ['/tmp/a b.sock:/run/a.sock'],
+      }),
+      [],
+    );
+    assert.deepStrictEqual(reasons({capDrop: ['NET-RAW']}), ['capability']);
+    assert.deepStrictEqual(reasons({dns: ['dns.example']}), ['dns']);
+    for (const socket of ['/a', 'a:/b', '/a:b', '/a:/b:/c']) {
+      assert.deepStrictEqual(reasons({sockets: [socket]}), ['socket'], socket);
+    }
+  });
+
   it('builds run arguments for every form field', () => {
     const args = buildRunArgs({
       image: 'alpine',
@@ -43,6 +174,15 @@ describe('container settings', () => {
         shmSize: '256M',
         user: '1000:1000',
         workdir: '/app',
+        ssh: true,
+        rosetta: true,
+        readOnly: true,
+        useInit: true,
+        virtualization: true,
+        capAdd: ['NET_ADMIN', 'CAP_SYS_PTRACE'],
+        capDrop: ['MKNOD'],
+        dns: ['1.1.1.1', '2606:4700:4700::1111'],
+        sockets: ['/tmp/a.sock:/run/a.sock'],
       },
       run: {autoRemove: true, initImage: ' registry.local/vminit:1 '},
     });
@@ -78,6 +218,23 @@ describe('container settings', () => {
       '127.0.0.1:8080:80/tcp',
       '--volume',
       'data:/data:ro',
+      '--ssh',
+      '--rosetta',
+      '--read-only',
+      '--init',
+      '--virtualization',
+      '--cap-add',
+      'NET_ADMIN',
+      '--cap-add',
+      'CAP_SYS_PTRACE',
+      '--cap-drop',
+      'MKNOD',
+      '--dns',
+      '1.1.1.1',
+      '--dns',
+      '2606:4700:4700::1111',
+      '--publish-socket',
+      '/tmp/a.sock:/run/a.sock',
       '--entrypoint',
       '/bin/sh',
       'alpine',
@@ -112,6 +269,7 @@ describe('container settings', () => {
     };
     const settings = settingsFromConfig(config, [], []);
     assert.deepStrictEqual(settings, {
+      ...EMPTY_SETTINGS,
       ports: [],
       mounts: [],
       env: ['PATH=/bin'],

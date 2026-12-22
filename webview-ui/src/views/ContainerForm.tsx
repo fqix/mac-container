@@ -25,6 +25,42 @@ type Scalars = Pick<
   'cpus' | 'memory' | 'shmSize' | 'user' | 'workdir'
 >;
 
+type Switches = Pick<
+  ContainerSettings,
+  'ssh' | 'rosetta' | 'readOnly' | 'useInit' | 'virtualization'
+>;
+
+/** Label of each switch */
+const SWITCHES: [keyof Switches, string][] = [
+  ['ssh', 'ssh'],
+  ['rosetta', 'rosetta'],
+  ['readOnly', 'readOnlyRoot'],
+  ['useInit', 'useInit'],
+  ['virtualization', 'virtualization'],
+];
+
+type Lists = Pick<ContainerSettings, 'capAdd' | 'capDrop' | 'dns' | 'sockets'>;
+
+/** Edited as text: one socket per line, the others separated by commas or spaces */
+const listTexts = (settings: Lists): Record<keyof Lists, string> => ({
+  capAdd: settings.capAdd.join(' '),
+  capDrop: settings.capDrop.join(' '),
+  dns: settings.dns.join(' '),
+  sockets: settings.sockets.join('\n'),
+});
+
+const switchValues = (settings: Switches): Switches => ({
+  ssh: settings.ssh,
+  rosetta: settings.rosetta,
+  readOnly: settings.readOnly,
+  useInit: settings.useInit,
+  virtualization: settings.virtualization,
+});
+
+const usesAdvanced = (settings: Switches & Lists) =>
+  SWITCHES.some(([key]) => settings[key]) ||
+  Object.values(listTexts(settings)).some(Boolean);
+
 const validPort = (n: number) => Number.isInteger(n) && n >= 1 && n <= 65535;
 
 /** Run form for an image, or edit form for an existing container (applied by recreating it) */
@@ -44,6 +80,21 @@ export function ContainerForm() {
     user: '',
     workdir: '',
   });
+  const [switches, setSwitches] = useState<Switches>({
+    ssh: false,
+    rosetta: false,
+    readOnly: false,
+    useInit: false,
+    virtualization: false,
+  });
+  const [lists, setLists] = useState<Record<keyof Lists, string>>({
+    capAdd: '',
+    capDrop: '',
+    dns: '',
+    sockets: '',
+  });
+  // Folded away until something in it is set
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   // Run form only: inspect shows neither, so the edit form cannot keep them
   const [autoRemove, setAutoRemove] = useState(false);
   const [initImage, setInitImage] = useState('');
@@ -83,6 +134,9 @@ export function ContainerForm() {
             user: settings.user,
             workdir: settings.workdir,
           });
+          setSwitches(switchValues(settings));
+          setLists(listTexts(settings));
+          setAdvancedOpen(usesAdvanced(settings));
           break;
         }
         case 'preset': {
@@ -111,6 +165,9 @@ export function ContainerForm() {
             user: settings.user,
             workdir: settings.workdir,
           });
+          setSwitches(switchValues(settings));
+          setLists(listTexts(settings));
+          setAdvancedOpen(usesAdvanced(settings));
           setProblems([]);
           break;
         }
@@ -162,7 +219,22 @@ export function ContainerForm() {
       on ? [...list, network] : list.filter(n => n !== network),
     );
 
-  const settings = () => ({ports, mounts, env: env(), networks, ...scalars});
+  const words = (text: string) => text.split(/[\s,]+/).filter(Boolean);
+  const settings = (): ContainerSettings => ({
+    ports,
+    mounts,
+    env: env(),
+    networks,
+    ...scalars,
+    ...switches,
+    capAdd: words(lists.capAdd),
+    capDrop: words(lists.capDrop),
+    dns: words(lists.dns),
+    sockets: lists.sockets
+      .split('\n')
+      .map(line => line.trim())
+      .filter(Boolean),
+  });
   const save = () => {
     setProblems([]);
     send({
@@ -546,6 +618,58 @@ export function ContainerForm() {
           </div>
         </>
       )}
+
+      <details
+        open={advancedOpen}
+        onToggle={e => setAdvancedOpen(e.currentTarget.open)}>
+        <summary>
+          <h2>{t('advanced')}</h2>
+        </summary>
+        <div className="fields">
+          {SWITCHES.map(([key, label]) => (
+            <label key={key} className="wide">
+              <span>
+                <input
+                  type="checkbox"
+                  checked={switches[key]}
+                  onChange={e =>
+                    setSwitches(s => ({...s, [key]: e.target.checked}))
+                  }
+                />{' '}
+                {t(label)}
+              </span>
+            </label>
+          ))}
+          {(
+            [
+              ['capAdd', 'NET_ADMIN'],
+              ['capDrop', 'ALL'],
+              ['dns', '1.1.1.1'],
+            ] as const
+          ).map(([key, example]) => (
+            <label key={key}>
+              <span>{t(key)}</span>
+              <input
+                type="text"
+                placeholder={example}
+                value={lists[key]}
+                onChange={e => setLists(l => ({...l, [key]: e.target.value}))}
+              />
+            </label>
+          ))}
+          <label className="wide">
+            <span>{t('sockets')}</span>
+            <textarea
+              rows={2}
+              spellCheck={false}
+              placeholder="/tmp/app.sock:/run/app.sock"
+              value={lists.sockets}
+              onChange={e => setLists(l => ({...l, sockets: e.target.value}))}
+            />
+            <small className="muted">{t('socketsHint')}</small>
+          </label>
+        </div>
+      </details>
 
       {problems.length ? (
         <div className="error" style={{marginTop: 16}}>
