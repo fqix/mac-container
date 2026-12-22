@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Load into Cluster...** on an image copies it into every node of a running restartable cluster, like `kind load`, so pods can use locally built images without a registry
+- Restartable clusters: choose the CPUs and memory of the nodes when creating one, **Add Worker...** to a running cluster, and **Remove Node...** to drain and delete a worker
 
 ## 0.17.0
 

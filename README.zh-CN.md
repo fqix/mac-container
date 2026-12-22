@@ -87,7 +87,7 @@
 
 **创建 Kubernetes 集群...** 提供两种集群：
 
-- **可重启集群**：节点是扩展创建的容器（`<name>-control-plane`、`<name>-worker-<n>`），标题栏的 **启动集群**、**停止集群** 可用，Mac 重启后也能再启动；直接 `container start` 节点也可以。API server 只发布在默认网络的网关上（`192.168.64.1:6550` 起），局域网访问不到。和 kind 一样会安装 local-path-provisioner 和默认 StorageClass `standard`，卷保存在节点磁盘上，重启后仍在。节点不在容器视图中显示，**Prune** 会保留已停止的节点；但在终端执行 `container prune` 会把它们删掉。不支持共享镜像存储；可在镜像上用 **加载到集群...** 把它复制到每个节点，Pod 不经过镜像仓库就能使用（`:latest` 镜像还要设置 `imagePullPolicy: IfNotPresent`）。节点会为每一层保存完整拷贝，大镜像会比较耗时、占磁盘。
+- **可重启集群**：节点是扩展创建的容器（`<name>-control-plane`、`<name>-worker-<n>`），标题栏的 **启动集群**、**停止集群** 可用，Mac 重启后也能再启动；直接 `container start` 节点也可以。API server 只发布在默认网络的网关上（`192.168.64.1:6550` 起），局域网访问不到。和 kind 一样会安装 local-path-provisioner 和默认 StorageClass `standard`，卷保存在节点磁盘上，重启后仍在。节点不在容器视图中显示，**Prune** 会保留已停止的节点；但在终端执行 `container prune` 会把它们删掉。不支持共享镜像存储；可在镜像上用 **加载到集群...** 把它复制到每个节点，Pod 不经过镜像仓库就能使用（`:latest` 镜像还要设置 `imagePullPolicy: IfNotPresent`）。节点会为每一层保存完整拷贝，大镜像会比较耗时、占磁盘。节点的 CPU 和内存在创建时选择；之后可以在“节点”上用 **添加 worker 节点...**、在 worker 上用 **移除节点...** 增减节点（移除时会先驱逐 Pod，并删除该节点上的 local-path 卷）。
 - **container cluster**：即 `container cluster create`，可以共享本地镜像存储，但 container 1.8.0 无法停止和启动它。
 
 两种集群都可以选择 Kubernetes 版本：默认是 `container cluster` 使用的 kindest/node 镜像（v1.35.5），也可以选择 kind 最新版本发布说明里列出的镜像（从 GitHub Release 读取，按 digest 固定）；还可以输入其他节点镜像引用，例如 v1.31 起的更早版本。

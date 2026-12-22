@@ -116,6 +116,8 @@
   "command.cluster.switch": "Přepnout cluster...",
   "command.cluster.start": "Spustit cluster",
   "command.cluster.stop": "Zastavit cluster",
+  "command.cluster.addWorker": "Přidat worker...",
+  "command.clusterNode.remove": "Odebrat uzel...",
   "command.cluster.delete": "Odstranit cluster...",
   "command.cluster.writeConfig": "Zapsat kubeconfig...",
   "command.cluster.copyContext": "Kopírovat název kontextu",

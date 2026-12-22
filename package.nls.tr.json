@@ -116,6 +116,8 @@
   "command.cluster.switch": "Küme değiştir...",
   "command.cluster.start": "Kümeyi başlat",
   "command.cluster.stop": "Kümeyi durdur",
+  "command.cluster.addWorker": "Worker Ekle...",
+  "command.clusterNode.remove": "Düğümü Kaldır...",
   "command.cluster.delete": "Kümeyi sil...",
   "command.cluster.writeConfig": "Kubeconfig yaz...",
   "command.cluster.copyContext": "Bağlam adını kopyala",

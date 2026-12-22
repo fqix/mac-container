@@ -116,6 +116,8 @@
   "command.cluster.switch": "クラスターの切り替え...",
   "command.cluster.start": "クラスターの起動",
   "command.cluster.stop": "クラスターの停止",
+  "command.cluster.addWorker": "ワーカーを追加...",
+  "command.clusterNode.remove": "ノードを削除...",
   "command.cluster.delete": "クラスターの削除...",
   "command.cluster.writeConfig": "Kubeconfig を書き込む...",
   "command.cluster.copyContext": "コンテキスト名をコピー",

@@ -116,6 +116,8 @@
   "command.cluster.switch": "切换集群...",
   "command.cluster.start": "启动集群",
   "command.cluster.stop": "停止集群",
+  "command.cluster.addWorker": "添加 worker 节点...",
+  "command.clusterNode.remove": "移除节点...",
   "command.cluster.delete": "删除集群...",
   "command.cluster.writeConfig": "写入 Kubeconfig...",
   "command.cluster.copyContext": "复制 Context 名称",

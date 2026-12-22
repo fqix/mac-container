@@ -8,7 +8,7 @@ import * as path from 'path';
 
 import * as vscode from 'vscode';
 
-import type {ClusterSummary} from '../models/types';
+import type {ClusterSummary, ContainerSummary} from '../models/types';
 import type {ContainerCli} from '../services/cli';
 import {
   alwaysPulled,
@@ -23,10 +23,14 @@ import {
   KUBEADM_CONFIG,
   kindnetManifestPath,
   kubeadmConfig,
+  memoryMib,
+  MIN_CONTROL_PLANE,
   networkGateway,
+  nextWorkerIndex,
   NODE_KUBECTL,
   NODE_PREP_SCRIPT,
   nodeRunArgs,
+  type NodeSize,
   pickApiPort,
   PREFLIGHT_IGNORE,
   readyNodeCount,
@@ -44,7 +48,8 @@ import {
 import {describeError} from '../utils/i18n';
 import {formatElapsed} from '../utils/steps';
 import {StepTerminal} from '../ui/stepTerminal';
-import {CommandContext, register, withProgress} from './common';
+import type {ClusterNodeTreeNode} from '../views/clusters';
+import {ask, CommandContext, confirm, register, withProgress} from './common';
 
 const SECOND = 1000;
 const POLL_MS = 3 * SECOND;
@@ -164,13 +169,69 @@ async function startNode(
   terminal: StepTerminal,
   args: string[],
   node: string,
+  onCreated?: () => void,
 ): Promise<void> {
   await cli.run(args, {timeoutMs: 300 * SECOND});
+  onCreated?.();
   await waitFor(
     terminal,
     vscode.l10n.t('Waiting for {0} to boot', node),
     240 * SECOND,
     () => booted(cli, node),
+  );
+}
+
+/** `kubeadm join` with a new token */
+async function joinCommand(
+  cli: ContainerCli,
+  controlPlane: string,
+): Promise<string[]> {
+  const printed = await cli.run([
+    'exec',
+    controlPlane,
+    'kubeadm',
+    'token',
+    'create',
+    '--print-join-command',
+  ]);
+  const join = joinArgs(printed);
+  if (!join) {
+    throw new Error(
+      vscode.l10n.t(
+        'Unexpected output of kubeadm token create: {0}',
+        printed.trim(),
+      ),
+    );
+  }
+  return join;
+}
+
+/** Starts a worker's container and joins it to its cluster; `onCreated` is called once the container exists */
+async function addWorkerNode(
+  cli: ContainerCli,
+  terminal: StepTerminal,
+  join: string[],
+  node: NodeSize & {cluster: string; index: number; image: string},
+  onCreated?: () => void,
+): Promise<void> {
+  const worker = workerName(node.cluster, node.index);
+  await terminal.step(vscode.l10n.t('Start {0}', worker), async () => {
+    await startNode(
+      cli,
+      terminal,
+      nodeRunArgs({role: WORKER, ...node}),
+      worker,
+      onCreated,
+    );
+    await cli.run(['exec', worker, 'sh', '-c', NODE_PREP_SCRIPT], {
+      timeoutMs: 120 * SECOND,
+    });
+  });
+  await runStep(
+    terminal,
+    cli,
+    vscode.l10n.t('Join {0} to the cluster', worker),
+    ['exec', worker, ...join],
   );
 }
 
@@ -191,6 +252,7 @@ export async function createRestartableCluster(
   name: string,
   workers: number,
   image: string,
+  sizes = DEFAULT_SIZES,
 ): Promise<boolean> {
   const tagVersion = imageKubernetesVersion(image);
   if (tagVersion && !isSupportedKubernetesVersion(tagVersion)) {
@@ -274,7 +336,7 @@ export async function createRestartableCluster(
           nodeRunArgs({
             cluster: name,
             role: CONTROL_PLANE,
-            ...DEFAULT_SIZES.controlPlane,
+            ...sizes.controlPlane,
             endpoint,
             kubernetesVersion: labelVersion,
             image,
@@ -390,48 +452,14 @@ export async function createRestartableCluster(
       },
     );
     if (workers > 0) {
-      const printed = await cli.run([
-        'exec',
-        controlPlane,
-        'kubeadm',
-        'token',
-        'create',
-        '--print-join-command',
-      ]);
-      const join = joinArgs(printed);
-      if (!join) {
-        throw new Error(
-          vscode.l10n.t(
-            'Unexpected output of kubeadm token create: {0}',
-            printed.trim(),
-          ),
-        );
-      }
+      const join = await joinCommand(cli, controlPlane);
       for (let index = 1; index <= workers; index++) {
-        const worker = workerName(name, index);
-        await terminal.step(vscode.l10n.t('Start {0}', worker), async () => {
-          await startNode(
-            cli,
-            terminal,
-            nodeRunArgs({
-              cluster: name,
-              role: WORKER,
-              index,
-              ...DEFAULT_SIZES.worker,
-              image,
-            }),
-            worker,
-          );
-          await cli.run(['exec', worker, 'sh', '-c', NODE_PREP_SCRIPT], {
-            timeoutMs: 120 * SECOND,
-          });
+        await addWorkerNode(cli, terminal, join, {
+          cluster: name,
+          index,
+          image,
+          ...sizes.worker,
         });
-        await runStep(
-          terminal,
-          cli,
-          vscode.l10n.t('Join {0} to the cluster', worker),
-          ['exec', worker, ...join],
-        );
       }
     }
     await terminal.step(vscode.l10n.t('Wait for the nodes and CoreDNS'), () =>
@@ -556,6 +584,298 @@ export async function deleteRestartableCluster(
   );
 }
 
+/** Asks for the CPUs and memory of a control plane or of workers, starting from the defaults */
+async function askNodeSize(
+  title: string,
+  role: 'controlPlane' | 'worker',
+): Promise<NodeSize | undefined> {
+  const isControlPlane = role === 'controlPlane';
+  const cores = os.cpus().length;
+  const minCpus = isControlPlane ? MIN_CONTROL_PLANE.cpus : 1;
+  const cpus = await ask({
+    title,
+    prompt: isControlPlane
+      ? vscode.l10n.t('CPUs of the control plane')
+      : vscode.l10n.t('CPUs of each worker'),
+    value: String(DEFAULT_SIZES[role].cpus),
+    validateInput: value => {
+      const n = Number(value.trim());
+      return Number.isInteger(n) && n >= minCpus && n <= cores
+        ? undefined
+        : vscode.l10n.t(
+            'Enter a whole number from {0} to {1}',
+            String(minCpus),
+            String(cores),
+          );
+    },
+  });
+  if (!cpus) {
+    return undefined;
+  }
+  const memory = await ask({
+    title,
+    prompt: isControlPlane
+      ? vscode.l10n.t('Memory of the control plane')
+      : vscode.l10n.t('Memory of each worker'),
+    value: DEFAULT_SIZES[role].memory,
+    validateInput: value => {
+      const mib = memoryMib(value);
+      if (mib === undefined) {
+        return vscode.l10n.t('Use a size such as 8G or 1536M');
+      }
+      return isControlPlane && mib < MIN_CONTROL_PLANE.memoryMib
+        ? vscode.l10n.t('A control plane needs at least 2G')
+        : undefined;
+    },
+  });
+  return memory ? {cpus: Number(cpus), memory} : undefined;
+}
+
+/** The sizes of the nodes to create: the defaults, or asked for per role; undefined when cancelled */
+export async function pickNodeSizes(
+  title: string,
+  roles: ('controlPlane' | 'worker')[],
+): Promise<typeof DEFAULT_SIZES | undefined> {
+  const describe = (role: 'controlPlane' | 'worker') => {
+    const {cpus, memory} = DEFAULT_SIZES[role];
+    return role === 'controlPlane'
+      ? vscode.l10n.t(
+          'Control plane: {0} CPUs, {1}',
+          String(cpus),
+          memory.toUpperCase(),
+        )
+      : vscode.l10n.t(
+          'Worker: {0} CPUs, {1}',
+          String(cpus),
+          memory.toUpperCase(),
+        );
+  };
+  const picked = await vscode.window.showQuickPick(
+    [
+      {
+        label: vscode.l10n.t('Default sizes'),
+        description: roles.map(describe).join(' · '),
+        custom: false,
+      },
+      {label: vscode.l10n.t('Custom sizes...'), custom: true},
+    ],
+    {title, placeHolder: vscode.l10n.t('CPUs and memory of the nodes')},
+  );
+  if (!picked) {
+    return undefined;
+  }
+  const sizes = {...DEFAULT_SIZES};
+  if (picked.custom) {
+    for (const role of roles) {
+      const size = await askNodeSize(title, role);
+      if (!size) {
+        return undefined;
+      }
+      sizes[role] = size;
+    }
+  }
+  return sizes;
+}
+
+/** The containers of `cluster` as they are now, or undefined after telling that its control plane does not run */
+async function nodesOfRunningCluster(
+  cli: ContainerCli,
+  cluster: string,
+): Promise<ContainerSummary[] | undefined> {
+  const containers = await cli.listContainers();
+  const nodes = containers.filter(c => c.labels[CLUSTER_LABEL] === cluster);
+  if (
+    nodes.some(c => c.id === controlPlaneName(cluster) && c.state === 'running')
+  ) {
+    return nodes;
+  }
+  void vscode.window.showWarningMessage(
+    vscode.l10n.t('Start cluster {0} first.', cluster),
+  );
+  return undefined;
+}
+
+/** Adds a worker to a running cluster; one that does not become Ready is removed again */
+async function addWorker(ctx: CommandContext, cluster: string): Promise<void> {
+  const {cli} = ctx;
+  const nodes = await nodesOfRunningCluster(cli, cluster);
+  if (!nodes) {
+    return;
+  }
+  const sizes = await pickNodeSizes(vscode.l10n.t('Add Worker'), ['worker']);
+  if (!sizes) {
+    return;
+  }
+  const controlPlane = controlPlaneName(cluster);
+  // The nodes run the same image; another container may have a worker's name, so look at all of them
+  const image = nodes.find(c => c.id === controlPlane)!.image;
+  const index = nextWorkerIndex(
+    cluster,
+    (await cli.listContainers()).map(c => c.id),
+  );
+  const worker = workerName(cluster, index);
+  const kubectl = ['exec', controlPlane, ...NODE_KUBECTL];
+  const terminal = await StepTerminal.start(
+    vscode.l10n.t('Add {0} to {1}', worker, cluster),
+  );
+  let created = false;
+  try {
+    await addWorkerNode(
+      cli,
+      terminal,
+      await joinCommand(cli, controlPlane),
+      {cluster, index, image, ...sizes.worker},
+      () => (created = true),
+    );
+    await terminal.step(vscode.l10n.t('Wait for {0} to be Ready', worker), () =>
+      waitFor(
+        terminal,
+        vscode.l10n.t('Waiting for {0} to be Ready', worker),
+        300 * SECOND,
+        () =>
+          succeeds(cli, [
+            ...kubectl,
+            'wait',
+            '--for=condition=Ready',
+            `node/${worker}`,
+            '--timeout=5s',
+          ]),
+      ),
+    );
+    terminal.writeLine(
+      vscode.l10n.t(
+        '{0} is ready. Images loaded into the cluster before are not on it: use Load into Cluster... again.',
+        worker,
+      ),
+    );
+    terminal.end(true);
+  } catch (error) {
+    if (!(error instanceof vscode.CancellationError)) {
+      terminal.writeLine(describeError(error));
+    }
+    if (created) {
+      terminal.writeLine(vscode.l10n.t('Removing {0} again', worker));
+      await cli
+        .run([...kubectl, 'delete', 'node', worker, '--ignore-not-found'])
+        .catch(() => undefined);
+      await cli.run(['delete', '--force', worker]).catch(() => undefined);
+    }
+    terminal.end(false);
+  } finally {
+    ctx.views.clusters.clearCache();
+    ctx.views.clusters.refresh();
+  }
+}
+
+/** Drains a worker, takes it out of the cluster and deletes its container */
+async function removeWorker(
+  ctx: CommandContext,
+  cluster: string,
+  worker: string,
+): Promise<void> {
+  const {cli} = ctx;
+  const nodes = await nodesOfRunningCluster(cli, cluster);
+  const container = nodes?.find(c => c.id === worker);
+  if (!nodes || !container) {
+    return;
+  }
+  const controlPlane = controlPlaneName(cluster);
+  const kubectl = ['exec', controlPlane, ...NODE_KUBECTL];
+  // The control plane of a cluster created as a single node has no taint and runs workloads
+  const last =
+    nodes.length === 2 &&
+    (
+      await cli.run([
+        ...kubectl,
+        'get',
+        'node',
+        controlPlane,
+        '-o',
+        'jsonpath={.spec.taints[*].key}',
+      ])
+    ).includes('node-role.kubernetes.io/control-plane');
+  if (
+    !(await confirm(
+      vscode.l10n.t('Remove {0} from cluster {1}?', worker, cluster),
+      vscode.l10n.t('Remove'),
+      [
+        vscode.l10n.t(
+          'Its pods are evicted and its container is deleted, with the data of the local-path volumes on it. Pods that use such a volume cannot start on another node.',
+        ),
+        ...(last
+          ? [
+              vscode.l10n.t(
+                'It is the last worker: other workloads stay pending, as the control plane does not run them.',
+              ),
+            ]
+          : []),
+      ].join('\n\n'),
+    ))
+  ) {
+    return;
+  }
+  const terminal = await StepTerminal.start(
+    vscode.l10n.t('Remove {0} from {1}', worker, cluster),
+  );
+  try {
+    // Without its Node there is nothing to drain: an earlier try may have got as far as deleting that
+    const [exists, cordoned] = (
+      await cli.run([
+        ...kubectl,
+        'get',
+        'node',
+        worker,
+        '--ignore-not-found',
+        '-o',
+        'jsonpath={.metadata.name} {.spec.unschedulable}',
+      ])
+    )
+      .trim()
+      .split(' ');
+    // The kubelet of a stopped node cannot confirm that its pods are gone, so draining it would only time out
+    if (exists && container.state === 'running') {
+      try {
+        await runStep(terminal, cli, vscode.l10n.t('Drain {0}', worker), [
+          ...kubectl,
+          'drain',
+          worker,
+          '--ignore-daemonsets',
+          '--delete-emptydir-data',
+          '--force',
+          '--timeout=300s',
+        ]);
+      } catch (error) {
+        // Nothing was removed: let the node take pods again, unless it did not before
+        if (!cordoned) {
+          await cli
+            .run([...kubectl, 'uncordon', worker])
+            .catch(() => undefined);
+        }
+        throw error;
+      }
+    }
+    await terminal.step(vscode.l10n.t('Delete {0}', worker), async () => {
+      await cli.run([
+        ...kubectl,
+        'delete',
+        'node',
+        worker,
+        '--ignore-not-found',
+      ]);
+      await cli.run(['delete', '--force', worker], {timeoutMs: 120 * SECOND});
+    });
+    terminal.end(true);
+  } catch (error) {
+    if (!(error instanceof vscode.CancellationError)) {
+      terminal.writeLine(describeError(error));
+    }
+    terminal.end(false);
+  } finally {
+    ctx.views.clusters.clearCache();
+    ctx.views.clusters.refresh();
+  }
+}
+
 /** The running restartable cluster to load images into: the only one, or picked */
 async function pickRunningCluster(
   cli: ContainerCli,
@@ -664,6 +984,21 @@ export function registerRestartableClusterCommands(ctx: CommandContext): void {
       await startCluster(ctx, cluster);
     }
   });
+  register(ctx, 'appleContainer.cluster.addWorker', async () => {
+    const cluster = shown();
+    if (cluster) {
+      await addWorker(ctx, cluster.name);
+    }
+  });
+  register(
+    ctx,
+    'appleContainer.clusterNode.remove',
+    async (node?: ClusterNodeTreeNode) => {
+      if (node) {
+        await removeWorker(ctx, node.resource.cluster, node.resource.node.name);
+      }
+    },
+  );
   register(ctx, 'appleContainer.cluster.stop', async () => {
     const cluster = shown();
     if (cluster) {

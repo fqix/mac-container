@@ -53,7 +53,16 @@ export const NODE_KUBECTL = [
 /** First API port tried on the host; `container cluster` starts at 6443 and counts up */
 export const FIRST_API_PORT = 6550;
 
-export const DEFAULT_SIZES = {
+export interface NodeSize {
+  cpus: number;
+  /** As `container run --memory` takes it, e.g. 4g */
+  memory: string;
+}
+
+/** kubeadm refuses to set up a control plane with less (preflight checks NumCPU and Mem, 1700 MB) */
+export const MIN_CONTROL_PLANE = {cpus: 2, memoryMib: 2048};
+
+export const DEFAULT_SIZES: Record<'controlPlane' | 'worker', NodeSize> = {
   controlPlane: {cpus: 2, memory: '4g'},
   worker: {cpus: 2, memory: '2g'},
 };
@@ -61,6 +70,31 @@ export const DEFAULT_SIZES = {
 export const controlPlaneName = (cluster: string) => `${cluster}-control-plane`;
 export const workerName = (cluster: string, index: number) =>
   `${cluster}-worker-${index}`;
+/** Index of the next worker of `cluster`: past every one there is, so a removed worker's name is not in the way */
+export function nextWorkerIndex(
+  cluster: string,
+  containerIds: string[],
+): number {
+  const prefix = workerName(cluster, 0).slice(0, -1);
+  const used = containerIds
+    .filter(id => id.startsWith(prefix))
+    .map(id => id.slice(prefix.length))
+    .filter(index => /^\d+$/.test(index))
+    .map(Number);
+  return Math.max(0, ...used) + 1;
+}
+
+/** MiB of a memory size such as 4g or 1536M; undefined for anything else. The unit is required */
+export function memoryMib(size: string): number | undefined {
+  const match = /^([1-9]\d*)([mgt])$/i.exec(size.trim());
+  return match
+    ? Number(match[1]) *
+        {m: 1, g: 1024, t: 1024 * 1024}[
+          match[2].toLowerCase() as 'm' | 'g' | 't'
+        ]
+    : undefined;
+}
+
 export const apiHost = (cluster: string) => `${cluster}-api`;
 
 /** The kindnet manifest the installed cluster plugin applies, so the extension does not ship its own copy */

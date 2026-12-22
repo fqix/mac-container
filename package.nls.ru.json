@@ -116,6 +116,8 @@
   "command.cluster.switch": "Сменить кластер...",
   "command.cluster.start": "Запустить кластер",
   "command.cluster.stop": "Остановить кластер",
+  "command.cluster.addWorker": "Добавить рабочий узел...",
+  "command.clusterNode.remove": "Удалить узел...",
   "command.cluster.delete": "Удалить кластер...",
   "command.cluster.writeConfig": "Записать kubeconfig...",
   "command.cluster.copyContext": "Копировать имя контекста",
