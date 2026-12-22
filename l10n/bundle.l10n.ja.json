@@ -657,5 +657,13 @@
   "Delete Preset": "プリセットを削除",
   "Nothing matches the filter.": "フィルターに一致するものはありません。",
   "starts with the workspace": "ワークスペースと一緒に起動",
-  "Select a container to open in Remote-SSH": "Remote-SSH で開くコンテナーを選択"
+  "Select a container to open in Remote-SSH": "Remote-SSH で開くコンテナーを選択",
+  "Select an image to load into a cluster": "クラスターに読み込むイメージを選択",
+  "No restartable cluster is running. Create or start one in the Kubernetes view first.": "実行中の再起動可能なクラスターがありません。先に Kubernetes ビューで作成または起動してください。",
+  "Load Images into Cluster": "イメージをクラスターに読み込む",
+  "Load {0} into {1}": "{0} を {1} に読み込む",
+  "Export {0}": "{0} をエクスポート",
+  "Import into {0}": "{0} にインポート",
+  "Loaded {0} into {1}.": "{0} を {1} に読み込みました。",
+  "Pods using {0} need imagePullPolicy: IfNotPresent, or Kubernetes pulls the image from its registry.": "{0} を使う Pod には imagePullPolicy: IfNotPresent が必要です。設定しないと Kubernetes がレジストリからプルします。"
 }

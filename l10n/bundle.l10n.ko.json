@@ -657,5 +657,13 @@
   "Delete Preset": "프리셋 삭제",
   "Nothing matches the filter.": "필터와 일치하는 항목이 없습니다.",
   "starts with the workspace": "작업 영역과 함께 시작",
-  "Select a container to open in Remote-SSH": "Remote-SSH에서 열 컨테이너 선택"
+  "Select a container to open in Remote-SSH": "Remote-SSH에서 열 컨테이너 선택",
+  "Select an image to load into a cluster": "클러스터에 로드할 이미지 선택",
+  "No restartable cluster is running. Create or start one in the Kubernetes view first.": "실행 중인 다시 시작 가능한 클러스터가 없습니다. 먼저 Kubernetes 보기에서 만들거나 시작하세요.",
+  "Load Images into Cluster": "이미지를 클러스터에 로드",
+  "Load {0} into {1}": "{0}을(를) {1}에 로드",
+  "Export {0}": "{0} 내보내기",
+  "Import into {0}": "{0}(으)로 가져오기",
+  "Loaded {0} into {1}.": "{0}을(를) {1}에 로드했습니다.",
+  "Pods using {0} need imagePullPolicy: IfNotPresent, or Kubernetes pulls the image from its registry.": "{0}을(를) 사용하는 Pod에는 imagePullPolicy: IfNotPresent가 필요합니다. 그렇지 않으면 Kubernetes가 레지스트리에서 이미지를 풀합니다."
 }

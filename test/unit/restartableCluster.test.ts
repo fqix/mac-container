@@ -3,10 +3,12 @@ import {execFileSync} from 'child_process';
 
 import type {ContainerSummary} from '../../src/models/types';
 import {
+  alwaysPulled,
   apiHost,
   CLUSTER_LABEL,
   controlPlaneName,
   ENDPOINT_LABEL,
+  imageImportArgs,
   isClusterNode,
   joinArgs,
   kindnetManifestPath,
@@ -187,6 +189,33 @@ describe('restartableCluster', () => {
       '192.168.64.1',
       '6550',
     ]);
+  });
+
+  it('imports images from stdin with the snapshotter of the kubelet', () => {
+    const args = imageImportArgs('dev-worker-1');
+    assert.deepStrictEqual(args.slice(0, 4), [
+      'exec',
+      '--interactive',
+      'dev-worker-1',
+      'ctr',
+    ]);
+    assert.ok(args.includes('--local'));
+    assert.strictEqual(args[args.indexOf('--snapshotter') + 1], 'native');
+    assert.strictEqual(args[args.length - 1], '-');
+  });
+
+  it('knows which images Kubernetes pulls on every start', () => {
+    for (const reference of ['app', 'app:latest', 'localhost:5000/team/app']) {
+      assert.ok(alwaysPulled(reference), reference);
+    }
+    for (const reference of [
+      'app:v1',
+      'localhost:5000/app:latest-arm',
+      'app@sha256:abc',
+      'app:latest@sha256:abc',
+    ]) {
+      assert.ok(!alwaysPulled(reference), reference);
+    }
   });
 
   it('adds the preflight and CRI flags to the printed join command', () => {

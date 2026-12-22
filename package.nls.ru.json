@@ -93,6 +93,7 @@
   "command.container.edit": "Изменить...",
   "command.image.push": "Отправить...",
   "command.image.save": "Экспортировать в tar...",
+  "command.image.loadIntoCluster": "Загрузить в кластер...",
   "command.image.load": "Импортировать из tar...",
   "command.builder.start": "Запустить сборщик",
   "command.builder.stop": "Остановить сборщик",

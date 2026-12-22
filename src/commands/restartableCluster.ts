@@ -2,18 +2,22 @@
 // them. Creating and starting run as a task terminal with one line per step, since they wait for the cluster.
 
 import {existsSync} from 'fs';
-import {readFile} from 'fs/promises';
+import {mkdtemp, readFile, rm} from 'fs/promises';
+import * as os from 'os';
+import * as path from 'path';
 
 import * as vscode from 'vscode';
 
 import type {ClusterSummary} from '../models/types';
 import type {ContainerCli} from '../services/cli';
 import {
+  alwaysPulled,
   CLUSTER_LABEL,
   controlPlaneName,
   CONTROL_PLANE,
   DEFAULT_SIZES,
   FIRST_API_PORT,
+  imageImportArgs,
   LAST_API_PORT,
   joinArgs,
   KUBEADM_CONFIG,
@@ -26,6 +30,7 @@ import {
   pickApiPort,
   PREFLIGHT_IGNORE,
   readyNodeCount,
+  restartableClusters,
   STORAGE_MANIFEST,
   usedHostPorts,
   WORKER,
@@ -549,6 +554,103 @@ export async function deleteRestartableCluster(
       }
     },
   );
+}
+
+/** The running restartable cluster to load images into: the only one, or picked */
+async function pickRunningCluster(
+  cli: ContainerCli,
+): Promise<ClusterSummary | undefined> {
+  const clusters = restartableClusters(await cli.listContainers()).filter(
+    cluster => cluster.state === 'running',
+  );
+  if (!clusters.length) {
+    void vscode.window.showInformationMessage(
+      vscode.l10n.t(
+        'No restartable cluster is running. Create or start one in the Kubernetes view first.',
+      ),
+    );
+    return undefined;
+  }
+  if (clusters.length === 1) {
+    return clusters[0];
+  }
+  const picked = await vscode.window.showQuickPick(
+    clusters.map(cluster => ({
+      label: cluster.name,
+      description: cluster.kubernetesVersion,
+      cluster,
+    })),
+    {title: vscode.l10n.t('Load Images into Cluster')},
+  );
+  return picked?.cluster;
+}
+
+/**
+ * Loads local images into every node of a running restartable cluster, like `kind load`: exported once, then
+ * imported by all nodes at the same time, since unpacking a large image takes a node over a minute.
+ */
+export async function loadImagesIntoCluster(
+  ctx: CommandContext,
+  references: string[],
+): Promise<void> {
+  const {cli} = ctx;
+  const cluster = await pickRunningCluster(cli);
+  if (!cluster) {
+    return;
+  }
+  const names = references.join(', ');
+  const terminal = await StepTerminal.start(
+    vscode.l10n.t('Load {0} into {1}', names, cluster.name),
+  );
+  let directory: string | undefined;
+  try {
+    directory = await mkdtemp(path.join(os.tmpdir(), 'apple-container-load-'));
+    const archive = path.join(directory, 'images.tar');
+    await runStep(terminal, cli, vscode.l10n.t('Export {0}', names), [
+      'image',
+      'save',
+      '--platform',
+      'linux/arm64',
+      '--output',
+      archive,
+      ...references,
+    ]);
+    const results = await Promise.allSettled(
+      cluster.nodes.map(node =>
+        terminal.step(vscode.l10n.t('Import into {0}', node.name), () =>
+          cli.run(imageImportArgs(node.name), {
+            inputFile: archive,
+            signal: terminal.signal,
+            timeoutMs: 3600 * SECOND,
+          }),
+        ),
+      ),
+    );
+    const failed = results.find(result => result.status === 'rejected');
+    if (failed) {
+      throw failed.reason;
+    }
+    const latest = references.filter(alwaysPulled);
+    const done = vscode.l10n.t('Loaded {0} into {1}.', names, cluster.name);
+    const message = latest.length
+      ? `${done} ${vscode.l10n.t(
+          'Pods using {0} need imagePullPolicy: IfNotPresent, or Kubernetes pulls the image from its registry.',
+          latest.join(', '),
+        )}`
+      : done;
+    terminal.writeLine(message);
+    terminal.end(true);
+    void vscode.window.showInformationMessage(message);
+  } catch (error) {
+    if (!(error instanceof vscode.CancellationError)) {
+      terminal.writeLine(describeError(error));
+    }
+    terminal.end(false);
+  } finally {
+    if (directory) {
+      await rm(directory, {recursive: true, force: true});
+    }
+  }
 }
 
 export function registerRestartableClusterCommands(ctx: CommandContext): void {

@@ -657,5 +657,13 @@
   "Delete Preset": "Ön ayarı sil",
   "Nothing matches the filter.": "Filtreyle eşleşen bir şey yok.",
   "starts with the workspace": "çalışma alanıyla başlar",
-  "Select a container to open in Remote-SSH": "Remote-SSH'de açılacak kapsayıcıyı seçin"
+  "Select a container to open in Remote-SSH": "Remote-SSH'de açılacak kapsayıcıyı seçin",
+  "Select an image to load into a cluster": "Kümeye yüklenecek görüntüyü seçin",
+  "No restartable cluster is running. Create or start one in the Kubernetes view first.": "Çalışan yeniden başlatılabilir küme yok. Önce Kubernetes görünümünde bir küme oluşturun veya başlatın.",
+  "Load Images into Cluster": "Görüntüleri Kümeye Yükle",
+  "Load {0} into {1}": "{0} görüntüsünü {1} kümesine yükle",
+  "Export {0}": "{0} dışa aktar",
+  "Import into {0}": "{0} düğümüne içe aktar",
+  "Loaded {0} into {1}.": "{0}, {1} kümesine yüklendi.",
+  "Pods using {0} need imagePullPolicy: IfNotPresent, or Kubernetes pulls the image from its registry.": "{0} kullanan podlar için imagePullPolicy: IfNotPresent gerekir; aksi halde Kubernetes görüntüyü kayıt defterinden çeker."
 }

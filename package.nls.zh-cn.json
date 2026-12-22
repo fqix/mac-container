@@ -93,6 +93,7 @@
   "command.container.edit": "编辑...",
   "command.image.push": "推送...",
   "command.image.save": "导出为 tar...",
+  "command.image.loadIntoCluster": "加载到集群...",
   "command.image.load": "从 tar 导入...",
   "command.builder.start": "启动构建器",
   "command.builder.stop": "停止构建器",

@@ -30,6 +30,7 @@ import {
   showOutput,
   withProgress,
 } from './common';
+import {loadImagesIntoCluster} from './restartableCluster';
 
 const DOCKERFILE_GLOB =
   '**/{Dockerfile,Containerfile,*.Dockerfile,*.Containerfile,Dockerfile.*,Containerfile.*}';
@@ -206,6 +207,24 @@ export function registerImageCommands(ctx: CommandContext): void {
             void vscode.commands.executeCommand('revealFileInOS', file);
           }
         });
+    },
+  );
+
+  register(
+    ctx,
+    'appleContainer.image.loadIntoCluster',
+    async (node?: ImageNode, nodes?: ImageNode[]) => {
+      let references = selection(node, nodes).map(i => i.reference);
+      if (!references.length) {
+        const picked = await pickImage(
+          ctx,
+          vscode.l10n.t('Select an image to load into a cluster'),
+        );
+        references = picked ? [picked] : [];
+      }
+      if (references.length) {
+        await loadImagesIntoCluster(ctx, references);
+      }
     },
   );
 

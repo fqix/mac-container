@@ -323,6 +323,11 @@
         "icon": "$(save-as)"
       },
       {
+        "command": "appleContainer.image.loadIntoCluster",
+        "title": "%command.image.loadIntoCluster%",
+        "category": "%category%"
+      },
+      {
         "command": "appleContainer.image.load",
         "title": "%command.image.load%",
         "category": "%category%",
@@ -1202,6 +1207,10 @@
         {
           "command": "appleContainer.image.save",
           "when": "false"
+        },
+        {
+          "command": "appleContainer.image.loadIntoCluster",
+          "when": "!remoteName"
         },
         {
           "command": "appleContainer.container.upload",
@@ -2251,6 +2260,11 @@
           "command": "appleContainer.image.save",
           "when": "viewItem == image",
           "group": "4_share@2"
+        },
+        {
+          "command": "appleContainer.image.loadIntoCluster",
+          "when": "viewItem == image",
+          "group": "4_share@3"
         },
         {
           "command": "appleContainer.container.upload",

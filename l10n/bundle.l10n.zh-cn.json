@@ -657,5 +657,13 @@
   "Delete Preset": "删除预设",
   "Nothing matches the filter.": "没有符合筛选条件的项。",
   "starts with the workspace": "随工作区启动",
-  "Select a container to open in Remote-SSH": "选择要在 Remote-SSH 中打开的容器"
+  "Select a container to open in Remote-SSH": "选择要在 Remote-SSH 中打开的容器",
+  "Select an image to load into a cluster": "选择要加载到集群的镜像",
+  "No restartable cluster is running. Create or start one in the Kubernetes view first.": "没有正在运行的可重启集群。请先在 Kubernetes 视图中创建或启动一个。",
+  "Load Images into Cluster": "加载镜像到集群",
+  "Load {0} into {1}": "将 {0} 加载到 {1}",
+  "Export {0}": "导出 {0}",
+  "Import into {0}": "导入到 {0}",
+  "Loaded {0} into {1}.": "已将 {0} 加载到 {1}。",
+  "Pods using {0} need imagePullPolicy: IfNotPresent, or Kubernetes pulls the image from its registry.": "使用 {0} 的 Pod 需要设置 imagePullPolicy: IfNotPresent，否则 Kubernetes 会从镜像仓库拉取。"
 }

@@ -657,5 +657,13 @@
   "Delete Preset": "Odstranit předvolbu",
   "Nothing matches the filter.": "Filtru nic neodpovídá.",
   "starts with the workspace": "spouští se s pracovním prostorem",
-  "Select a container to open in Remote-SSH": "Vyberte kontejner, který se otevře v Remote-SSH"
+  "Select a container to open in Remote-SSH": "Vyberte kontejner, který se otevře v Remote-SSH",
+  "Select an image to load into a cluster": "Vyberte image k načtení do clusteru",
+  "No restartable cluster is running. Create or start one in the Kubernetes view first.": "Neběží žádný restartovatelný cluster. Nejprve ho vytvořte nebo spusťte v zobrazení Kubernetes.",
+  "Load Images into Cluster": "Načíst image do clusteru",
+  "Load {0} into {1}": "Načíst {0} do {1}",
+  "Export {0}": "Exportovat {0}",
+  "Import into {0}": "Importovat do {0}",
+  "Loaded {0} into {1}.": "Image {0} načtena do {1}.",
+  "Pods using {0} need imagePullPolicy: IfNotPresent, or Kubernetes pulls the image from its registry.": "Pody používající {0} potřebují imagePullPolicy: IfNotPresent, jinak Kubernetes stáhne image z registru."
 }

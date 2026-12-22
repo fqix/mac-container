@@ -93,6 +93,7 @@
   "command.container.edit": "Düzenle...",
   "command.image.push": "Gönder...",
   "command.image.save": "tar olarak dışarı aktar...",
+  "command.image.loadIntoCluster": "Kümeye Yükle...",
   "command.image.load": "tar dosyasından içeri aktar...",
   "command.builder.start": "Derleyiciyi başlat",
   "command.builder.stop": "Derleyiciyi durdur",
