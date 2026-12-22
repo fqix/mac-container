@@ -67,7 +67,7 @@ Then open **Apple Container** in the activity bar; if the service is stopped, st
 
 ### Images and more
 
-- Images: pull, tag, push, delete, prune, export / import OCI archives; **Build Image...** and **Run...** open forms. The run form can also delete the container when it stops (`--rm`) and use another init image (`--init-image`). Its settings can be saved as named presets shared by all workspaces, and the form starts from what the image was last run with.
+- Images: pull, tag, push, delete, prune, export / import OCI archives; **Build Image...** and **Run...** open forms. The run form can also delete the container when it stops (`--rm`) and use another init image (`--init-image`); its **Advanced** section, also when editing, forwards the SSH agent, turns on Rosetta, a read-only root filesystem, an init process or nested virtualization, and sets capabilities, DNS servers and published sockets. Its settings can be saved as named presets shared by all workspaces, and the form starts from what the image was last run with.
 - Volumes: expand a volume to browse, edit and save its files, **Open in Explorer** (`apple-container-volume://<volume>/<path>`, also on a container's volume mount), upload and download files, and back up or restore `.tar.gz` / `.tar` archives (**Export Archive...** / **Import Volume Archive...**). Uses a running container that mounts the volume, or a short-lived helper container when none does.
 - Networks (NAT or host-only, with IPv6 subnets and labels), registry logins, and the BuildKit builder.
 - container-compose projects are grouped, with start, stop, delete and **Compose Up** / **Compose Down**.

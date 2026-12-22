@@ -25,8 +25,8 @@ function ulimitName(limit: string): string {
 }
 
 /**
- * The form settings (ports, mounts, env, networks, resources, user, workdir) come from `settings`;
- * everything the form does not show is carried over from the configuration unchanged.
+ * Everything in ContainerSettings, the settings the form shows, comes from `settings`;
+ * what the form does not show is carried over from the configuration unchanged.
  */
 export function buildRecreateArgs(
   config: Json,
@@ -49,11 +49,11 @@ export function buildRecreateArgs(
   }
   const dns: Json = config.dns;
   if (dns === null) {
-    args.push('--no-dns');
-  } else if (dns) {
-    for (const ns of dns.nameservers ?? []) {
-      args.push('--dns', ns);
+    // Name servers added in the form turn DNS on again
+    if (!settings.dns.length) {
+      args.push('--no-dns');
     }
+  } else if (dns) {
     if (dns.domain) {
       args.push('--dns-domain', dns.domain);
     }
@@ -77,24 +77,6 @@ export function buildRecreateArgs(
     labels[INIT_IMAGE_LABEL]
   ) {
     args.push('--init-image', labels[INIT_IMAGE_LABEL]);
-  }
-  for (const cap of config.capAdd ?? []) {
-    args.push('--cap-add', cap);
-  }
-  for (const cap of config.capDrop ?? []) {
-    args.push('--cap-drop', cap);
-  }
-  const flags: [string, string][] = [
-    ['readOnly', '--read-only'],
-    ['rosetta', '--rosetta'],
-    ['ssh', '--ssh'],
-    ['useInit', '--init'],
-    ['virtualization', '--virtualization'],
-  ];
-  for (const [key, flag] of flags) {
-    if (config[key]) {
-      args.push(flag);
-    }
   }
   // The configuration keeps the final list: the runtime defaults plus additions, [] after NONE, or nothing for the
   // defaults (Parser.maskedPaths / readonlyPaths in container 1.7.1). NONE first, then every path, rebuilds the same
@@ -122,13 +104,6 @@ export function buildRecreateArgs(
         .filter(Boolean)
         .join('/'),
     );
-  }
-  for (const socket of config.publishedSockets ?? []) {
-    const host = socket.hostPath?.path ?? socket.hostPath;
-    const container = socket.containerPath?.path ?? socket.containerPath;
-    if (typeof host === 'string' && typeof container === 'string') {
-      args.push('--publish-socket', `${host}:${container}`);
-    }
   }
 
   // initProcess holds the resolved entrypoint + command, so pin both to keep the process identical
