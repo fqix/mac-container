@@ -53,6 +53,8 @@ const names = {
   } as Record<string, string>,
   ipgrab: `e2e-ipgrab-${suffix}`,
   pushed: `localhost:15095/e2e/ubuntu:${suffix}`,
+  /** Exists in no registry, so a pod can only run it once it was loaded */
+  loaded: `docker.io/library/e2e-load:${suffix}`,
   commitContainer: `e2e-commit-${suffix}`,
   committedImage: `e2e-committed-${suffix}:v1`,
   volumeFs: `e2e-VolFs-${suffix}`,
@@ -337,6 +339,7 @@ describe('Apple Container e2e', function () {
       .run(['image', 'delete', names.tag, names.build, names.committedImage])
       .catch(ignore);
     await api?.cli.run(['image', 'delete', names.pushed]).catch(ignore);
+    await api?.cli.run(['image', 'delete', names.loaded]).catch(ignore);
     await api?.cli.run(['delete', '--force', names.registry]).catch(ignore);
     await api?.cli.run(['machine', 'delete', names.machine]).catch(ignore);
     await api?.cli
@@ -2518,6 +2521,44 @@ describe('Apple Container e2e', function () {
       };
       assert.strictEqual(nodes.items.length, 2);
     }
+
+    // A local image loaded into the nodes runs without a registry; the pod runs on the worker
+    await api.cli.run(['image', 'tag', IMAGE, names.loaded]);
+    stub('showQuickPick', async (items: readonly {label: string}[]) =>
+      items.find(i => i.label === name),
+    );
+    await vscode.commands.executeCommand(
+      'appleContainer.image.loadIntoCluster',
+      {
+        resource: {reference: names.loaded},
+      },
+    );
+    for (const node of nodeNames) {
+      const images = await api.cli.run(['exec', node, 'crictl', 'images']);
+      assert.ok(images.includes('docker.io/library/e2e-load'), node);
+    }
+    await api.cli.run([
+      ...kubectl,
+      'run',
+      'e2e-loaded',
+      `--image=${names.loaded.replace('docker.io/library/', '')}`,
+      '--image-pull-policy=Never',
+      '--restart=Never',
+      '--command',
+      '--',
+      'sleep',
+      '3600',
+    ]);
+    await api.cli.run(
+      [
+        ...kubectl,
+        'wait',
+        '--for=condition=Ready',
+        'pod/e2e-loaded',
+        '--timeout=120s',
+      ],
+      {timeoutMs: 150_000},
+    );
 
     // Stop, take the control plane's address, start: the cluster comes back on new addresses
     await show();

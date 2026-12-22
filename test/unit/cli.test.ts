@@ -98,4 +98,37 @@ describe('cli stdin', function () {
       fs.rmSync(dir, {recursive: true, force: true});
     }
   });
+
+  it('streams a file to stdin, and stops when aborted', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apple-container-test-'));
+    const fake = path.join(dir, 'container');
+    const file = path.join(dir, 'big');
+    fs.writeFileSync(
+      fake,
+      '#!/bin/sh\n[ "$1" = wait ] && exec sleep 9\nwc -c\n',
+      {
+        mode: 0o755,
+      },
+    );
+    // More than a pipe buffer
+    fs.writeFileSync(file, Buffer.alloc(3_000_000));
+    const cli = new ContainerCli(() => fake);
+    try {
+      const out = await cli.run(['count'], {inputFile: file});
+      assert.strictEqual(out.trim(), '3000000');
+      await assert.rejects(
+        cli.run(['count'], {inputFile: path.join(dir, 'missing')}),
+        /ENOENT/,
+      );
+      const abort = new AbortController();
+      setTimeout(() => abort.abort(), 200);
+      const started = Date.now();
+      await assert.rejects(
+        cli.run(['wait'], {inputFile: file, signal: abort.signal}),
+      );
+      assert.ok(Date.now() - started < 5000);
+    } finally {
+      fs.rmSync(dir, {recursive: true, force: true});
+    }
+  });
 });

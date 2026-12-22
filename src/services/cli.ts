@@ -1,7 +1,7 @@
 // container CLI wrapper: always invoked via execFile (no shell); handles path resolution, timeouts, errors and JSON parsing
 
 import {execFile} from 'child_process';
-import {constants as fsConstants} from 'fs';
+import {constants as fsConstants, createReadStream} from 'fs';
 import {access} from 'fs/promises';
 import * as path from 'path';
 
@@ -115,8 +115,12 @@ export interface RunOptions {
   timeoutMs?: number;
   /** Written to the process stdin, e.g. a password for --password-stdin */
   input?: string;
+  /** A local file streamed to the process stdin, for content too large to hold in memory */
+  inputFile?: string;
   /** Added to the environment, e.g. KUBECONFIG for the cluster commands */
   env?: Record<string, string>;
+  /** Kills the process when aborted */
+  signal?: AbortSignal;
 }
 
 export class ContainerCli {
@@ -169,6 +173,7 @@ export class ContainerCli {
           timeout: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
           maxBuffer: MAX_BUFFER,
           env: {...process.env, ...options.env, NO_COLOR: '1'},
+          signal: options.signal,
         },
         (error, stdout, stderr) => {
           if (error) {
@@ -195,6 +200,15 @@ export class ContainerCli {
         // A command that exits before reading all of stdin closes the pipe; its exit code tells what happened
         child.stdin?.on('error', () => {});
         child.stdin?.end(options.input);
+      } else if (options.inputFile !== undefined && child.stdin) {
+        child.stdin.on('error', () => {});
+        const source = createReadStream(options.inputFile);
+        source.on('error', error => {
+          reject(error);
+          child.kill();
+        });
+        child.on('close', () => source.destroy());
+        source.pipe(child.stdin);
       }
     });
   }

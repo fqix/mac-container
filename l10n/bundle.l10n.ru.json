@@ -657,5 +657,13 @@
   "Delete Preset": "Удалить предустановку",
   "Nothing matches the filter.": "Ничего не соответствует фильтру.",
   "starts with the workspace": "запускается с рабочей областью",
-  "Select a container to open in Remote-SSH": "Выберите контейнер, чтобы открыть его в Remote-SSH"
+  "Select a container to open in Remote-SSH": "Выберите контейнер, чтобы открыть его в Remote-SSH",
+  "Select an image to load into a cluster": "Выберите образ для загрузки в кластер",
+  "No restartable cluster is running. Create or start one in the Kubernetes view first.": "Нет работающих перезапускаемых кластеров. Сначала создайте или запустите кластер в представлении Kubernetes.",
+  "Load Images into Cluster": "Загрузка образов в кластер",
+  "Load {0} into {1}": "Загрузить {0} в {1}",
+  "Export {0}": "Экспортировать {0}",
+  "Import into {0}": "Импортировать в {0}",
+  "Loaded {0} into {1}.": "{0} загружен в {1}.",
+  "Pods using {0} need imagePullPolicy: IfNotPresent, or Kubernetes pulls the image from its registry.": "Подам с {0} нужен imagePullPolicy: IfNotPresent, иначе Kubernetes загрузит образ из реестра."
 }

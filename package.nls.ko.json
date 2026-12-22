@@ -93,6 +93,7 @@
   "command.container.edit": "편집...",
   "command.image.push": "푸시...",
   "command.image.save": "tar로 내보내기...",
+  "command.image.loadIntoCluster": "클러스터에 로드...",
   "command.image.load": "tar에서 가져오기...",
   "command.builder.start": "빌더 시작",
   "command.builder.stop": "빌더 중지",

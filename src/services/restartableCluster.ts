@@ -286,6 +286,34 @@ export function joinArgs(printed: string): string[] | undefined {
 }
 
 /**
+ * `container` arguments that load an image archive (`container image save`), read from stdin, into the containerd of
+ * `node`. --local: ctr's default transfer API refuses a snapshotter it has no unpack configuration for ("no unpack
+ * platforms defined"). The snapshotter is the one NODE_PREP_SCRIPT sets for the kubelet.
+ */
+export function imageImportArgs(node: string): string[] {
+  return [
+    'exec',
+    '--interactive',
+    node,
+    'ctr',
+    '--namespace',
+    'k8s.io',
+    'images',
+    'import',
+    '--local',
+    '--snapshotter',
+    'native',
+    '-',
+  ];
+}
+
+/** Whether Kubernetes pulls the image on every start unless told otherwise: tagged latest, or without tag and digest */
+export function alwaysPulled(reference: string): boolean {
+  const name = reference.slice(reference.lastIndexOf('/') + 1);
+  return !name.includes('@') && (!name.includes(':') || /:latest$/.test(name));
+}
+
+/**
  * The admin kubeconfig of the control plane, pointed at the published API port and with its cluster, user and context
  * named after the cluster (the context name is what the views and kubectl commands use).
  */

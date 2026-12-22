@@ -93,6 +93,7 @@
   "command.container.edit": "編集...",
   "command.image.push": "プッシュ...",
   "command.image.save": "tar にエクスポート...",
+  "command.image.loadIntoCluster": "クラスターに読み込む...",
   "command.image.load": "tar からインポート...",
   "command.builder.start": "ビルダーを起動",
   "command.builder.stop": "ビルダーを停止",

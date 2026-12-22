@@ -657,5 +657,13 @@
   "Delete Preset": "Usuń ustawienie wstępne",
   "Nothing matches the filter.": "Nic nie pasuje do filtru.",
   "starts with the workspace": "uruchamia się z obszarem roboczym",
-  "Select a container to open in Remote-SSH": "Wybierz kontener do otwarcia w Remote-SSH"
+  "Select a container to open in Remote-SSH": "Wybierz kontener do otwarcia w Remote-SSH",
+  "Select an image to load into a cluster": "Wybierz obraz do załadowania do klastra",
+  "No restartable cluster is running. Create or start one in the Kubernetes view first.": "Nie działa żaden klaster z możliwością ponownego uruchamiania. Najpierw utwórz lub uruchom klaster w widoku Kubernetes.",
+  "Load Images into Cluster": "Załaduj obrazy do klastra",
+  "Load {0} into {1}": "Załaduj {0} do {1}",
+  "Export {0}": "Eksportuj {0}",
+  "Import into {0}": "Importuj do {0}",
+  "Loaded {0} into {1}.": "Załadowano {0} do {1}.",
+  "Pods using {0} need imagePullPolicy: IfNotPresent, or Kubernetes pulls the image from its registry.": "Pody używające {0} wymagają imagePullPolicy: IfNotPresent, w przeciwnym razie Kubernetes pobierze obraz z rejestru."
 }

@@ -93,6 +93,7 @@
   "command.container.edit": "Upravit...",
   "command.image.push": "Odeslat...",
   "command.image.save": "Exportovat do tar...",
+  "command.image.loadIntoCluster": "Načíst do clusteru...",
   "command.image.load": "Importovat z tar...",
   "command.builder.start": "Spustit builder",
   "command.builder.stop": "Zastavit builder",

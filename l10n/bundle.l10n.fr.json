@@ -657,5 +657,13 @@
   "Delete Preset": "Supprimer le préréglage",
   "Nothing matches the filter.": "Rien ne correspond au filtre.",
   "starts with the workspace": "démarre avec l’espace de travail",
-  "Select a container to open in Remote-SSH": "Sélectionner un conteneur à ouvrir dans Remote-SSH"
+  "Select a container to open in Remote-SSH": "Sélectionner un conteneur à ouvrir dans Remote-SSH",
+  "Select an image to load into a cluster": "Sélectionner une image à charger dans un cluster",
+  "No restartable cluster is running. Create or start one in the Kubernetes view first.": "Aucun cluster redémarrable n’est en cours d’exécution. Créez-en ou démarrez-en un d’abord dans la vue Kubernetes.",
+  "Load Images into Cluster": "Charger des images dans un cluster",
+  "Load {0} into {1}": "Charger {0} dans {1}",
+  "Export {0}": "Exporter {0}",
+  "Import into {0}": "Importer dans {0}",
+  "Loaded {0} into {1}.": "{0} chargé dans {1}.",
+  "Pods using {0} need imagePullPolicy: IfNotPresent, or Kubernetes pulls the image from its registry.": "Les pods utilisant {0} ont besoin de imagePullPolicy: IfNotPresent, sinon Kubernetes tire l’image depuis son registre."
 }

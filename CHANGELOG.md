@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Load into Cluster...** on an image copies it into every node of a running restartable cluster, like `kind load`, so pods can use locally built images without a registry
+
 ## 0.17.0
 
 - Tested with `container` 1.8.0; the README now notes that 1.8.0 gives the space of deleted files back every hour by itself, so **Reclaim Disk Space** is for getting it back right away

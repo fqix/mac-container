@@ -93,6 +93,7 @@
   "command.container.edit": "Bearbeiten...",
   "command.image.push": "Pushen...",
   "command.image.save": "Als tar exportieren...",
+  "command.image.loadIntoCluster": "In Cluster laden...",
   "command.image.load": "Aus tar importieren...",
   "command.builder.start": "Builder starten",
   "command.builder.stop": "Builder stoppen",

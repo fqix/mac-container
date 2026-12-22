@@ -38,6 +38,7 @@ export class StepTerminal {
   private ended = false;
   /** The user closed the terminal or terminated the task */
   private cancelled = false;
+  private readonly abort = new AbortController();
 
   private constructor() {
     let markOpened!: () => void;
@@ -53,6 +54,7 @@ export class StepTerminal {
         // Stops the running step; the steps after it are not run
         this.cancelled = true;
         this.ended = true;
+        this.abort.abort();
         // The step's own cancel goes first: once the local client is gone, what it ran in the container may lose its
         // parent (the install script) and could no longer be found to stop
         const child = this.child;
@@ -145,6 +147,11 @@ export class StepTerminal {
   /** The user closed the terminal or terminated the task; long work in step() should stop */
   get stopped(): boolean {
     return this.cancelled;
+  }
+
+  /** Aborted when the user stops the task, for CLI calls made in step() */
+  get signal(): AbortSignal {
+    return this.abort.signal;
   }
 
   /**
