@@ -2921,7 +2921,7 @@
   },
   "l10n": "./l10n",
   "dependencies": {
-    "@devcontainers/cli": "0.92.0",
+    "@devcontainers/cli": "0.93.0",
     "jsonc-parser": "3.3.1"
   }
 }
